@@ -101,9 +101,6 @@ Opt-in pop-up reminders (Settings → Reminders & notifications) fire 10 minutes
 ### Forgot password
 If you lose access to your account, go to the sign-in page and click **Forgot password?** to receive a reset link by email. The link takes you to a page where you can choose a new password. Reset emails are sent through Supabase Auth; PLANNAR never stores or sees your password.
 
-### Theme sounds (Dune)
-Selecting the **Dune** theme starts a quiet desert soundscape — deep sub drones, wind over sand, a slow oud-like melody and the occasional low drum — inspired by the 2021/2024 Dune films. It is synthesised live in the browser with the Web Audio API; **the official Hans Zimmer soundtrack is copyrighted, so PLANNAR never bundles or streams it.** Turn it off under Settings → Colors → Theme sounds. The ambience pauses automatically during reading focus sessions and when the tab is hidden.
-
 ### Install on your phone (PWA)
 PLANNAR is a full installable PWA: web manifest, generated app icons (192 / 512 / maskable), a service worker that caches the app shell for offline use, and long-press app shortcuts (Today, Habits, Calendar, Library).
 
