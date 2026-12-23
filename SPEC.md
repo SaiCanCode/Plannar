@@ -282,14 +282,4 @@ create table tasks (
 -- repeat for goals, schedule_blocks, books, habits, journal_entries
 alter table tasks enable row level security;
 create policy "user owns tasks" on tasks for all using (auth.uid() = user_id);
-```
-
----
-
-## 10. Next Build Step
-
-Start with the **Dashboard page** — the one screen that shows everything. Then add Auth, then Firebase wiring, then the full theme/character customization panel.
-
----
-
-**Note:** There are no payments, no Stripe, no checkout, no subscription. This is a personal tool for you.
+``
