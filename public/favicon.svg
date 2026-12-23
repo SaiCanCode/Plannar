@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.38" />
+      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="depth" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#000000" stop-opacity="0.18" />
+      <stop offset="0.2" stop-color="#000000" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#D97706" />
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#sheen)" />
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#depth)" />
+  <text
+    x="32"
+    y="45"
+    text-anchor="middle"
+    font-family="Arial, Helvetica, sans-serif"
+    font-size="36"
+    font-weight="800"
+    letter-spacing="-1"
+    fill="#ffffff"
+  >P</text>
+</svg>

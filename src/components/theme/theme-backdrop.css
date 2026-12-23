@@ -1,0 +1,833 @@
+/* ------------------------------------------------------------------
+   PLANNAR theme ambience
+   One fixed, click-through layer behind the app. Each theme preset gets
+   its own quiet scene: petals, code rain, stars, fireflies, sand…
+   Everything animates with transform/opacity only so it stays cheap.
+   ------------------------------------------------------------------ */
+
+.theme-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.theme-backdrop .pd-scene {
+  position: absolute;
+  inset: 0;
+  animation: pd-scene-in 0.9s ease both;
+}
+
+.pd-scene > * {
+  pointer-events: none;
+}
+
+@keyframes pd-scene-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---------- shared pieces ---------- */
+
+.pd-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(56px);
+  pointer-events: none;
+}
+
+@keyframes pd-breathe {
+  from {
+    opacity: 0.55;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+/* falling + swaying shape (leaves & petals) */
+.pd-fall {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  will-change: transform;
+  animation: pd-fall var(--dur) linear var(--delay) infinite;
+}
+
+@keyframes pd-fall {
+  from {
+    transform: translate3d(0, -16vh, 0);
+  }
+  to {
+    transform: translate3d(var(--wind, 0px), 114vh, 0);
+  }
+}
+
+.pd-sway {
+  display: block;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  animation: pd-sway var(--sdur) ease-in-out var(--sdelay) infinite alternate;
+}
+
+@keyframes pd-sway {
+  from {
+    transform: translateX(calc(var(--sway) * -1)) rotate(calc(var(--spin) * -0.5)) scaleX(1);
+  }
+  to {
+    transform: translateX(var(--sway)) rotate(calc(var(--spin) * 0.5)) scaleX(-1);
+  }
+}
+
+.pd-leaf {
+  display: block;
+  width: var(--w);
+  height: var(--h);
+  border-radius: 0 100% 0 100%;
+  background: linear-gradient(135deg, var(--c1), var(--c2));
+  box-shadow:
+    inset -2px -2px 4px rgba(0, 0, 0, 0.12),
+    inset 2px 2px 3px rgba(255, 255, 255, 0.35);
+  opacity: var(--o);
+  filter: blur(var(--blur, 0px));
+}
+
+/* ================================================================
+   1. PAPER — slow warm dust motes drifting upward
+   ================================================================ */
+
+.pd-paper-glow-a {
+  left: -8%;
+  top: -18%;
+  width: 46vw;
+  height: 46vw;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.2), transparent 65%);
+  animation: pd-breathe 14s ease-in-out infinite alternate;
+}
+
+.pd-paper-glow-b {
+  right: -10%;
+  bottom: -22%;
+  width: 42vw;
+  height: 42vw;
+  background: radial-gradient(circle, rgba(180, 83, 9, 0.12), transparent 65%);
+  animation: pd-breathe 18s ease-in-out 2s infinite alternate-reverse;
+}
+
+.pd-mote {
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 999px;
+  background: var(--c);
+  opacity: 0;
+  animation: pd-drift var(--dur) linear var(--delay) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes pd-drift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.7);
+  }
+  12% {
+    opacity: var(--o);
+  }
+  80% {
+    opacity: var(--o);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dx), var(--dy), 0) scale(1.1);
+  }
+}
+
+/* ================================================================
+   2. SLATE — blueprint grid pan + floating glass tiles
+   ================================================================ */
+
+.pd-slate-grid {
+  position: absolute;
+  inset: -20%;
+  background-image:
+    linear-gradient(rgba(37, 99, 235, 0.085) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(37, 99, 235, 0.085) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 82% 72% at 56% 34%, #000 22%, transparent 80%);
+  mask-image: radial-gradient(ellipse 82% 72% at 56% 34%, #000 22%, transparent 80%);
+  animation: pd-grid-pan 26s linear infinite;
+  will-change: transform;
+}
+
+@keyframes pd-grid-pan {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(56px, 56px, 0);
+  }
+}
+
+.pd-slate-glow-a {
+  left: -10%;
+  top: -20%;
+  width: 50vw;
+  height: 50vw;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.2), transparent 65%);
+  animation: pd-breathe 16s ease-in-out infinite alternate;
+}
+
+.pd-slate-glow-b {
+  right: -14%;
+  bottom: -24%;
+  width: 44vw;
+  height: 44vw;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.14), transparent 65%);
+  animation: pd-breathe 20s ease-in-out 1.5s infinite alternate-reverse;
+}
+
+.pd-tile {
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  border-radius: calc(var(--s) * 0.3);
+  background: linear-gradient(145deg, rgba(59, 130, 246, 0.2), rgba(37, 99, 235, 0.06));
+  border: 1px solid rgba(37, 99, 235, 0.3);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 8px 16px -10px rgba(37, 99, 235, 0.45);
+  opacity: var(--o);
+  animation: pd-tile-drift var(--dur) ease-in-out var(--delay) infinite alternate;
+  will-change: transform;
+}
+
+@keyframes pd-tile-drift {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--rot));
+  }
+}
+
+/* ================================================================
+   3. SAGE — soft herbal leaves drifting down
+   ================================================================ */
+
+.pd-sage-glow-a {
+  left: -12%;
+  bottom: -22%;
+  width: 48vw;
+  height: 48vw;
+  background: radial-gradient(circle, rgba(21, 128, 61, 0.16), transparent 66%);
+  animation: pd-breathe 17s ease-in-out infinite alternate;
+}
+
+.pd-sage-glow-b {
+  right: -12%;
+  top: -20%;
+  width: 40vw;
+  height: 40vw;
+  background: radial-gradient(circle, rgba(77, 124, 79, 0.14), transparent 66%);
+  animation: pd-breathe 21s ease-in-out 2s infinite alternate-reverse;
+}
+
+/* ================================================================
+   4. DUNE — wind-blown sand streaks and grains
+   ================================================================ */
+
+.pd-dune-glow {
+  right: -6%;
+  top: -16%;
+  width: 52vw;
+  height: 52vw;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.26), rgba(217, 119, 6, 0.08) 45%, transparent 68%);
+  animation: pd-breathe 13s ease-in-out infinite alternate;
+}
+
+.pd-dune-haze {
+  left: -14%;
+  bottom: -26%;
+  width: 56vw;
+  height: 46vw;
+  background: radial-gradient(circle, rgba(180, 83, 9, 0.14), transparent 66%);
+  animation: pd-breathe 19s ease-in-out 1s infinite alternate-reverse;
+}
+
+.pd-gust {
+  position: absolute;
+  left: 0;
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(180, 83, 9, 0.16) 35%, rgba(245, 158, 11, 0.13) 62%, transparent);
+  filter: blur(16px);
+  opacity: var(--o);
+  animation: pd-gust var(--dur) linear var(--delay) infinite;
+  will-change: transform;
+}
+
+@keyframes pd-gust {
+  from {
+    transform: translate3d(-78vw, 0, 0) rotate(-3deg);
+  }
+  to {
+    transform: translate3d(120vw, 0, 0) rotate(-3deg);
+  }
+}
+
+.pd-grain {
+  position: absolute;
+  top: var(--y);
+  left: -4%;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 999px;
+  background: var(--c);
+  opacity: 0;
+  filter: blur(var(--blur, 0px));
+  animation: pd-wind var(--dur) linear var(--delay) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes pd-wind {
+  0% {
+    transform: translate3d(-6vw, 0, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--o);
+  }
+  50% {
+    transform: translate3d(48vw, var(--dy), 0);
+  }
+  90% {
+    opacity: var(--o);
+  }
+  100% {
+    transform: translate3d(108vw, 0, 0);
+    opacity: 0;
+  }
+}
+
+/* ================================================================
+   5. NIGHT (Moon) — starred sky, crescent moon, shooting stars
+   ================================================================ */
+
+.pd-night-glow-a {
+  left: 8%;
+  bottom: -34%;
+  width: 72vw;
+  height: 46vw;
+  background: radial-gradient(ellipse, rgba(56, 189, 248, 0.14), transparent 66%);
+  animation: pd-breathe 16s ease-in-out infinite alternate;
+}
+
+.pd-night-glow-b {
+  right: -10%;
+  top: -24%;
+  width: 46vw;
+  height: 46vw;
+  background: radial-gradient(circle, rgba(129, 140, 248, 0.14), transparent 66%);
+  animation: pd-breathe 20s ease-in-out 2s infinite alternate-reverse;
+}
+
+.pd-star {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 999px;
+  background: var(--c);
+  box-shadow: 0 0 calc(var(--s) * 3) calc(var(--s) * 0.4) var(--c);
+  opacity: var(--o);
+  animation: pd-twinkle var(--dur) ease-in-out var(--delay) infinite alternate;
+  will-change: transform, opacity;
+}
+
+@keyframes pd-twinkle {
+  from {
+    opacity: calc(var(--o) * 0.25);
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+.pd-moon-wrap {
+  position: absolute;
+  top: 7%;
+  right: 6.5%;
+  width: 170px;
+  height: 170px;
+}
+
+.pd-moon-glow {
+  position: absolute;
+  inset: -22px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(125, 211, 252, 0.26), rgba(56, 189, 248, 0.08) 46%, transparent 70%);
+  animation: pd-breathe 8s ease-in-out infinite alternate;
+}
+
+.pd-moon {
+  position: absolute;
+  top: 46px;
+  left: 46px;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  box-shadow:
+    20px 13px 0 0 rgba(248, 250, 252, 0.94),
+    24px 16px 26px 0 rgba(125, 211, 252, 0.22);
+  transform: rotate(-14deg);
+}
+
+.pd-shoot {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: 140px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(224, 242, 254, 0.95));
+  filter: drop-shadow(0 0 6px rgba(186, 230, 253, 0.85));
+  opacity: 0;
+  transform: rotate(32deg);
+  animation: pd-shoot var(--dur) ease-in var(--delay) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes pd-shoot {
+  0%,
+  82% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(32deg) scaleX(0.4);
+  }
+  86% {
+    opacity: 1;
+  }
+  96% {
+    opacity: 1;
+    transform: translate3d(320px, 200px, 0) rotate(32deg) scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(360px, 225px, 0) rotate(32deg) scaleX(1);
+  }
+}
+
+/* ================================================================
+   6. SAKURA — falling cherry-blossom petals
+   ================================================================ */
+
+.pd-sakura-glow-a {
+  left: -12%;
+  top: -20%;
+  width: 52vw;
+  height: 52vw;
+  background: radial-gradient(circle, rgba(244, 114, 182, 0.22), rgba(251, 207, 232, 0.1) 45%, transparent 68%);
+  animation: pd-breathe 13s ease-in-out infinite alternate;
+}
+
+.pd-sakura-glow-b {
+  right: -14%;
+  bottom: -24%;
+  width: 48vw;
+  height: 48vw;
+  background: radial-gradient(circle, rgba(236, 72, 153, 0.16), transparent 66%);
+  animation: pd-breathe 17s ease-in-out 2s infinite alternate-reverse;
+}
+
+.pd-petal {
+  border-radius: 100% 0 100% 0 / 100% 0 100% 0;
+  box-shadow:
+    inset -1px -1px 3px rgba(190, 24, 93, 0.16),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.65),
+    0 2px 5px -2px rgba(236, 72, 153, 0.3);
+}
+
+/* ================================================================
+   7. NEON (Cyber) — glowing code trickling down
+   ================================================================ */
+
+.pd-neon-glow-a {
+  left: -10%;
+  top: -22%;
+  width: 52vw;
+  height: 52vw;
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.2), transparent 64%);
+  animation: pd-breathe 9s ease-in-out infinite alternate;
+}
+
+.pd-neon-glow-b {
+  right: -12%;
+  bottom: -24%;
+  width: 46vw;
+  height: 46vw;
+  background: radial-gradient(circle, rgba(244, 114, 182, 0.16), transparent 64%);
+  animation: pd-breathe 12s ease-in-out 1.5s infinite alternate-reverse;
+}
+
+.pd-code-col {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--fs);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: 0.02em;
+  white-space: pre;
+  text-align: center;
+  background-image: linear-gradient(
+    180deg,
+    rgba(var(--c), 0) 0%,
+    rgba(var(--c), 0.55) 30%,
+    rgb(var(--c)) 72%,
+    #ffffff 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 6px rgba(var(--c), 0.55));
+  opacity: var(--o);
+  animation: pd-code-rain var(--dur) linear var(--delay) infinite;
+  will-change: transform;
+}
+
+@keyframes pd-code-rain {
+  from {
+    transform: translate3d(0, -105%, 0);
+  }
+  to {
+    transform: translate3d(0, 100vh, 0);
+  }
+}
+
+.pd-scanlines {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(0deg, rgba(34, 211, 238, 0.05) 0 1px, transparent 1px 4px);
+  opacity: 0.7;
+  animation: pd-scan 6s linear infinite;
+}
+
+@keyframes pd-scan {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 0 4px;
+  }
+}
+
+/* ================================================================
+   8. FOREST (Nature) — sun rays, leaves and fireflies
+   ================================================================ */
+
+.pd-forest-glow-a {
+  left: -10%;
+  top: -24%;
+  width: 48vw;
+  height: 48vw;
+  background: radial-gradient(circle, rgba(163, 230, 53, 0.2), transparent 66%);
+  animation: pd-breathe 15s ease-in-out infinite alternate;
+}
+
+.pd-forest-glow-b {
+  right: -12%;
+  bottom: -24%;
+  width: 46vw;
+  height: 46vw;
+  background: radial-gradient(circle, rgba(21, 128, 61, 0.18), transparent 66%);
+  animation: pd-breathe 19s ease-in-out 2s infinite alternate-reverse;
+}
+
+.pd-ray {
+  position: absolute;
+  top: -22vh;
+  left: var(--x);
+  width: var(--w);
+  height: 138vh;
+  background: linear-gradient(180deg, rgba(190, 242, 100, 0.26), rgba(134, 239, 172, 0.1) 45%, transparent 78%);
+  transform: rotate(var(--rot));
+  transform-origin: top center;
+  filter: blur(22px);
+  opacity: var(--o);
+  animation: pd-ray 9s ease-in-out var(--delay) infinite alternate;
+  will-change: opacity;
+}
+
+@keyframes pd-ray {
+  from {
+    opacity: calc(var(--o) * 0.45);
+  }
+  to {
+    opacity: var(--o);
+  }
+}
+
+.pd-firefly {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fefce8, #bef264 55%, rgba(163, 230, 53, 0.2) 100%);
+  box-shadow:
+    0 0 10px 3px rgba(163, 230, 53, 0.55),
+    0 0 22px 8px rgba(132, 204, 22, 0.25);
+  opacity: var(--o);
+  animation: pd-firefly var(--dur) ease-in-out var(--delay) infinite alternate;
+  will-change: transform, opacity;
+}
+
+@keyframes pd-firefly {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.8);
+    opacity: calc(var(--o) * 0.3);
+  }
+  35% {
+    transform: translate3d(var(--dx1), var(--dy1), 0) scale(1);
+    opacity: var(--o);
+  }
+  70% {
+    transform: translate3d(var(--dx2), var(--dy2), 0) scale(0.9);
+    opacity: calc(var(--o) * 0.45);
+  }
+  100% {
+    transform: translate3d(calc(var(--dx1) * 0.2), calc(var(--dy1) * 0.2 - 70px), 0) scale(1.12);
+    opacity: var(--o);
+  }
+}
+
+/* ================================================================
+   9. LAVENDER (Dream) — aurora blobs, rising bubbles, sparkles
+   ================================================================ */
+
+.pd-dream-blob {
+  position: absolute;
+  width: var(--w);
+  height: var(--w);
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, rgba(196, 181, 253, 0.38), rgba(139, 92, 246, 0.2) 45%, transparent 70%);
+  filter: blur(46px);
+  opacity: var(--o);
+  animation: pd-blob var(--dur) ease-in-out var(--delay) infinite alternate;
+  will-change: transform;
+}
+
+@keyframes pd-blob {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(var(--dx), var(--dy), 0) scale(1.18);
+  }
+}
+
+.pd-bubble {
+  position: absolute;
+  left: var(--x);
+  bottom: -14vh;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 30% 28%,
+    rgba(255, 255, 255, 0.9),
+    rgba(221, 214, 254, 0.45) 38%,
+    rgba(167, 139, 250, 0.2) 68%,
+    rgba(124, 58, 237, 0.1) 100%
+  );
+  border: 1px solid rgba(196, 181, 253, 0.55);
+  box-shadow:
+    inset 0 0 8px rgba(255, 255, 255, 0.5),
+    0 0 18px rgba(167, 139, 250, 0.25);
+  opacity: 0;
+  animation: pd-bubble var(--dur) linear var(--delay) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes pd-bubble {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.7);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--o);
+  }
+  50% {
+    transform: translate3d(calc(var(--dx) * 0.5), -58vh, 0) scale(1);
+  }
+  90% {
+    opacity: var(--o);
+  }
+  100% {
+    transform: translate3d(var(--dx), -120vh, 0) scale(1.15);
+    opacity: 0;
+  }
+}
+
+.pd-sparkle {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--s);
+  height: var(--s);
+  background: var(--c);
+  clip-path: polygon(50% 0%, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0% 50%, 40% 40%);
+  filter: drop-shadow(0 0 6px rgba(196, 181, 253, 0.9));
+  opacity: var(--o);
+  animation: pd-sparkle var(--dur) ease-in-out var(--delay) infinite alternate;
+  will-change: transform, opacity;
+}
+
+@keyframes pd-sparkle {
+  from {
+    transform: translateY(0) rotate(0deg) scale(0.55);
+    opacity: calc(var(--o) * 0.3);
+  }
+  to {
+    transform: translateY(-26px) rotate(45deg) scale(1.1);
+    opacity: var(--o);
+  }
+}
+
+/* ================================================================
+   Switch (Settings → Background motion)
+   ================================================================ */
+
+.motion-switch {
+  position: relative;
+  height: 28px;
+  width: 52px;
+  flex-shrink: 0;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--pl-border);
+  background-color: color-mix(in srgb, var(--pl-bg) 55%, var(--pl-surface));
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.14),
+    0 1px 0 color-mix(in srgb, #ffffff 55%, var(--pl-surface));
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+  cursor: pointer;
+}
+
+.motion-switch:focus-visible {
+  outline: 2px solid var(--pl-accent);
+  outline-offset: 2px;
+}
+
+.motion-switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  height: 20px;
+  width: 20px;
+  border-radius: 999px;
+  background: linear-gradient(160deg, #ffffff, color-mix(in srgb, var(--pl-surface) 70%, #ffffff));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.08),
+    0 2px 5px rgba(0, 0, 0, 0.28);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.motion-switch-on {
+  background-color: var(--pl-accent);
+  border-color: var(--pl-accent-hover);
+}
+
+.motion-switch-on .motion-switch-knob {
+  transform: translateX(24px);
+}
+
+/* ================================================================
+   Frosted cards: while ambience is on, cards turn into soft glass so the
+   scene drifts behind them instead of being completely hidden.
+   (Opaque cards are kept on small screens to stay light on mobile GPUs.)
+   ================================================================ */
+
+@media (min-width: 768px) {
+  html[data-ambient="on"] .card {
+    background-color: color-mix(in srgb, var(--pl-surface) 80%, transparent);
+    background-image: linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--pl-surface) 76%, transparent),
+      color-mix(in srgb, var(--pl-surface) 86%, transparent) 42%,
+      color-mix(in srgb, var(--pl-surface) 80%, transparent) 70%
+    );
+    -webkit-backdrop-filter: blur(10px) saturate(1.08);
+    backdrop-filter: blur(10px) saturate(1.08);
+  }
+}
+
+/* ================================================================
+   Pausing, performance and accessibility
+   ================================================================ */
+
+.theme-backdrop[data-motion="off"] .pd-scene {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pd-scene {
+    display: none;
+  }
+}
+
+/* Reading focus mode can pause the animated page ambience to save battery
+   and keep the page completely still; it stays alive if the reader opted out. */
+html[data-reader-focus="on"][data-reader-ambience="paused"] .pd-scene {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .pd-mote:nth-child(n + 21),
+  .pd-tile:nth-child(n + 17),
+  .pd-leaf-fall:nth-child(n + 19),
+  .pd-grain:nth-child(n + 33),
+  .pd-gust:nth-child(n + 7),
+  .pd-star:nth-child(n + 49),
+  .pd-shoot:nth-child(n + 5),
+  .pd-petal-fall:nth-child(n + 23),
+  .pd-code-col:nth-child(2n),
+  .pd-code-col:nth-child(n + 23),
+  .pd-firefly:nth-child(n + 23),
+  .pd-ray:nth-child(n + 5),
+  .pd-bubble:nth-child(n + 25),
+  .pd-sparkle:nth-child(n + 27) {
+    display: none;
+  }
+
+  .pd-moon-wrap {
+    top: 4%;
+    right: 2%;
+    transform: scale(0.72);
+    transform-origin: top right;
+  }
+}
+
+@media print {
+  .theme-backdrop {
+    display: none;
+  }
+}
