@@ -711,6 +711,579 @@
   }
 }
 
+/* ---------- Slate: rising blue bubbles ---------- */
+
+.pd-slate-bubble {
+  position: absolute;
+  left: var(--x);
+  bottom: -10vh;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 32% 28%,
+    rgba(255, 255, 255, 0.95),
+    rgba(125, 182, 252, 0.48) 32%,
+    rgba(59, 130, 246, 0.2) 62%,
+    rgba(29, 78, 216, 0.08) 100%
+  );
+  border: 1px solid rgba(147, 197, 253, 0.62);
+  box-shadow:
+    inset 0 0 10px rgba(255, 255, 255, 0.55),
+    0 0 18px rgba(59, 130, 246, 0.26);
+  opacity: 0;
+  filter: blur(var(--blur, 0px));
+  animation: pd-slate-bubble var(--dur) linear var(--delay) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes pd-slate-bubble {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.55);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--o);
+  }
+  44% {
+    transform: translate3d(calc(var(--dx) * 0.34), -48vh, 0) scale(0.95);
+  }
+  50% {
+    transform: translate3d(calc(var(--dx) * 0.44), -56vh, 0) scale(1.07);
+  }
+  56% {
+    transform: translate3d(calc(var(--dx) * 0.54), -62vh, 0) scale(0.96);
+  }
+  90% {
+    opacity: var(--o);
+  }
+  100% {
+    transform: translate3d(var(--dx), -122vh, 0) scale(1.08);
+    opacity: 0;
+  }
+}
+
+/* ---------- Sakura: growing, blooming cherry tree + whole blossoms ---------- */
+
+.pd-sakura-tree {
+  position: absolute;
+  right: -1%;
+  bottom: -2%;
+  width: min(88vw, 860px);
+  height: min(92vh, 900px);
+  opacity: 0.94;
+  overflow: visible;
+  filter: drop-shadow(0 18px 26px rgba(190, 24, 93, 0.16));
+}
+
+.pd-sakura-sway {
+  transform-box: view-box;
+  transform-origin: 150px 742px;
+  animation: pd-tree-sway 9.5s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes pd-tree-sway {
+  from {
+    transform: rotate(-0.55deg);
+  }
+  to {
+    transform: rotate(0.68deg);
+  }
+}
+
+.pd-sakura-branch {
+  fill: none;
+  stroke: url(#pd-sakura-bark);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: pd-draw-branch var(--dur) cubic-bezier(0.35, 0.65, 0.25, 1) var(--delay) both;
+}
+
+@keyframes pd-draw-branch {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.pd-sakura-bloom {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: pd-bloom 1.6s cubic-bezier(0.2, 1.35, 0.4, 1) var(--delay) both;
+}
+
+@keyframes pd-bloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.05) rotate(-40deg);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.pd-flower-sway {
+  transform-origin: 50% 50%;
+}
+
+.pd-flower {
+  position: relative;
+  display: block;
+  width: var(--s);
+  height: var(--s);
+  opacity: var(--o);
+  filter: blur(var(--blur, 0px));
+}
+
+.pd-flower-petal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44%;
+  height: 52%;
+  margin-left: -22%;
+  margin-top: -52%;
+  transform-origin: 50% 100%;
+  border-radius: 52% 52% 46% 46% / 64% 64% 36% 36%;
+  background: radial-gradient(circle at 50% 88%, var(--c1), var(--c2));
+  box-shadow:
+    inset 0 -2px 4px rgba(190, 24, 93, 0.2),
+    inset 0 1px 2px rgba(255, 255, 255, 0.72);
+  transform: rotate(var(--rot));
+}
+
+.pd-flower-heart {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22%;
+  height: 22%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff8d6, #fbcfe8 35%, #f472b6 72%, #db2777 100%);
+  box-shadow: 0 0 4px rgba(236, 72, 153, 0.55);
+}
+
+/* ---------- Sage: tiered pavilion, bamboo, tea set, mist, sky lanterns ---------- */
+
+.pd-sage-sun {
+  position: absolute;
+  top: 7%;
+  right: 9%;
+  width: clamp(150px, 20vw, 280px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 48% 46%,
+    rgba(255, 251, 232, 0.95),
+    rgba(254, 240, 180, 0.52) 36%,
+    rgba(253, 224, 137, 0.16) 62%,
+    transparent 72%
+  );
+  filter: blur(1px);
+  opacity: 0.86;
+  animation: pd-breathe 16s ease-in-out infinite alternate;
+}
+
+.pd-sage-hills {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 28vh;
+  min-height: 140px;
+  opacity: 0.9;
+}
+
+.pd-sage-bamboo {
+  position: absolute;
+  left: 1%;
+  bottom: 1%;
+  width: min(20vw, 200px);
+  height: min(76vh, 640px);
+  opacity: 0.9;
+  overflow: visible;
+  filter: drop-shadow(4px 8px 10px rgba(20, 83, 45, 0.18));
+}
+
+.pd-bamboo-sway {
+  transform-box: view-box;
+  transform-origin: 120px 558px;
+  animation: pd-bamboo-sway 9s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes pd-bamboo-sway {
+  from {
+    transform: rotate(-0.85deg) translateX(-2px);
+  }
+  to {
+    transform: rotate(1.15deg) translateX(3px);
+  }
+}
+
+.pd-sage-pagoda {
+  position: absolute;
+  left: 50%;
+  bottom: 3%;
+  width: min(48vw, 470px);
+  height: min(80vh, 780px);
+  transform: translateX(-50%);
+  opacity: 0.95;
+  overflow: visible;
+  filter: drop-shadow(0 22px 26px rgba(20, 83, 45, 0.22));
+}
+
+.pd-sage-window {
+  animation: pd-sage-window 4.8s ease-in-out infinite alternate;
+}
+
+@keyframes pd-sage-window {
+  from {
+    opacity: 0.74;
+    filter: drop-shadow(0 0 2px rgba(251, 191, 36, 0.35));
+  }
+  to {
+    opacity: 1;
+    filter: drop-shadow(0 0 7px rgba(251, 191, 36, 0.8));
+  }
+}
+
+.pd-sage-lamp {
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: drop-shadow(0 0 5px rgba(251, 191, 36, 0.75));
+  animation: pd-sage-lamp 3.8s ease-in-out var(--delay) infinite alternate;
+}
+
+@keyframes pd-sage-lamp {
+  from {
+    opacity: 0.7;
+    transform: scale(0.93);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+.pd-sage-tea {
+  position: absolute;
+  right: 4%;
+  bottom: 4%;
+  width: min(25vw, 280px);
+  height: auto;
+  opacity: 0.96;
+  overflow: visible;
+  filter: drop-shadow(0 12px 14px rgba(20, 83, 45, 0.22));
+}
+
+.pd-sage-steam-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 90 90;
+  stroke-dashoffset: 0;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: pd-sage-steam 4.4s ease-in-out infinite;
+}
+
+@keyframes pd-sage-steam {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 26;
+    transform: translateY(7px) scaleX(0.85) scaleY(0.9);
+  }
+  28% {
+    opacity: 0.86;
+  }
+  65% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -78;
+    transform: translateY(-17px) scaleX(1.18) scaleY(1.08);
+  }
+}
+
+.pd-sage-mist {
+  position: absolute;
+  left: -14%;
+  top: var(--top);
+  width: var(--w);
+  height: var(--h);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(240, 253, 244, 0.6),
+    rgba(209, 250, 229, 0.24) 45%,
+    transparent 72%
+  );
+  filter: blur(18px);
+  opacity: var(--o);
+  animation: pd-sage-mist var(--dur) ease-in-out var(--delay) infinite alternate;
+  will-change: transform;
+}
+
+@keyframes pd-sage-mist {
+  from {
+    transform: translate3d(-4vw, 8px, 0) scaleX(0.94);
+  }
+  to {
+    transform: translate3d(var(--dx), -10px, 0) scaleX(1.08);
+  }
+}
+
+.pd-sage-sky-lantern {
+  position: absolute;
+  top: 16%;
+  left: var(--x);
+  width: var(--s);
+  height: calc(var(--s) * 1.28);
+  border-radius: 46% 46% 42% 42% / 34% 34% 58% 58%;
+  background: radial-gradient(circle at 50% 62%, #fff8dd, #fcd34d 42%, #f59e0b 78%, #b45309 100%);
+  box-shadow:
+    0 0 12px rgba(251, 191, 36, 0.75),
+    0 0 26px rgba(245, 158, 11, 0.32);
+  opacity: 0;
+  animation: pd-sage-sky-lantern var(--dur) linear var(--delay) infinite;
+  will-change: transform, opacity;
+}
+
+.pd-sage-sky-lantern::before {
+  content: "";
+  position: absolute;
+  left: 24%;
+  right: 24%;
+  top: -16%;
+  height: 19%;
+  border-radius: 3px 3px 1px 1px;
+  background: #a16207;
+  opacity: 0.7;
+}
+
+.pd-sage-sky-lantern::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -30%;
+  width: 1.5px;
+  height: 34%;
+  margin-left: -0.75px;
+  background: linear-gradient(180deg, rgba(180, 83, 9, 0.75), transparent);
+}
+
+@keyframes pd-sage-sky-lantern {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 26vh, 0) scale(0.82) rotate(-2deg);
+  }
+  12% {
+    opacity: var(--o);
+  }
+  50% {
+    transform: translate3d(calc(var(--dx) * 0.55), -8vh, 0) scale(1) rotate(1.6deg);
+  }
+  88% {
+    opacity: var(--o);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dx), -46vh, 0) scale(0.92) rotate(-1deg);
+  }
+}
+
+/* ---------- Forest: hanging vines, fern floor, broad leaves, grasses ---------- */
+
+.pd-forest-vines {
+  position: absolute;
+  top: -2%;
+  width: min(38vw, 470px);
+  height: auto;
+  opacity: 0.92;
+  overflow: visible;
+  filter: drop-shadow(0 12px 16px rgba(20, 83, 45, 0.18));
+}
+
+.pd-forest-vines-left {
+  left: -2%;
+}
+
+.pd-forest-vines-right {
+  right: -2%;
+  transform: scaleX(-1);
+}
+
+.pd-forest-vines-sway {
+  transform-box: view-box;
+  transform-origin: 24px 12px;
+  animation: pd-forest-vines-sway 10s ease-in-out var(--delay) infinite alternate;
+  will-change: transform;
+}
+
+@keyframes pd-forest-vines-sway {
+  from {
+    transform: rotate(-1.4deg) skewX(-0.6deg);
+  }
+  to {
+    transform: rotate(1.6deg) skewX(0.6deg);
+  }
+}
+
+.pd-forest-floor {
+  position: absolute;
+  left: 0;
+  bottom: -1%;
+  width: 100%;
+  height: min(36vh, 320px);
+  opacity: 0.95;
+  overflow: visible;
+  filter: drop-shadow(0 -4px 16px rgba(21, 128, 61, 0.15));
+}
+
+.pd-plant {
+  transform-box: view-box;
+  transform-origin: var(--ox) var(--oy);
+  animation: pd-plant-sway var(--dur) ease-in-out var(--delay) infinite alternate;
+  will-change: transform;
+}
+
+@keyframes pd-plant-sway {
+  from {
+    transform: rotate(-2.2deg);
+  }
+  to {
+    transform: rotate(2.6deg);
+  }
+}
+
+/* ---------- Lavender: blooming lavender tree with hanging sprigs ---------- */
+
+.pd-lavender-tree {
+  position: absolute;
+  right: -1%;
+  bottom: -2%;
+  width: min(88vw, 860px);
+  height: min(92vh, 900px);
+  opacity: 0.94;
+  overflow: visible;
+  filter: drop-shadow(0 18px 26px rgba(109, 40, 217, 0.18));
+}
+
+.pd-lavender-sway {
+  transform-box: view-box;
+  transform-origin: 150px 742px;
+  animation: pd-tree-sway 10s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.pd-lavender-branch {
+  fill: none;
+  stroke: url(#pd-lavender-bark);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: pd-draw-branch var(--dur) cubic-bezier(0.35, 0.65, 0.25, 1) var(--delay) both;
+}
+
+.pd-lavender-bloom {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: pd-bloom 1.5s cubic-bezier(0.2, 1.35, 0.4, 1) var(--delay) both;
+}
+
+.pd-lavender-sprig {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  opacity: 0;
+  animation: pd-sprig-bloom 1.8s cubic-bezier(0.2, 1.15, 0.4, 1) var(--delay) both;
+}
+
+@keyframes pd-sprig-bloom {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scaleY(0.35);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+/* ---------- Compact phone tuning for the richer scenes ---------- */
+
+@media (max-width: 640px) {
+  .pd-sage-pagoda {
+    width: 62vw;
+    opacity: 0.9;
+  }
+
+  .pd-sage-bamboo {
+    width: 24vw;
+    height: 56vh;
+    opacity: 0.76;
+  }
+
+  .pd-sage-tea {
+    right: 2%;
+    bottom: 3%;
+    width: 33vw;
+    opacity: 0.9;
+  }
+
+  .pd-sage-hills {
+    height: 22vh;
+  }
+
+  .pd-sage-sun {
+    top: 5%;
+    right: 4%;
+    width: 42vw;
+  }
+
+  .pd-sakura-tree,
+  .pd-lavender-tree {
+    right: -8%;
+    width: 98vw;
+    height: 68vh;
+    opacity: 0.64;
+  }
+
+  .pd-forest-vines {
+    width: 48vw;
+    opacity: 0.78;
+  }
+
+  .pd-forest-floor {
+    height: 26vh;
+    opacity: 0.86;
+  }
+
+  .pd-hide-sm {
+    display: none;
+  }
+
+  /* Trim a third of the SVG blossoms on phones to keep the bloom light. */
+  .pd-sakura-sway > g:nth-of-type(3n),
+  .pd-lavender-sway > g:nth-of-type(3n) {
+    display: none;
+  }
+}
+
+
 /* ================================================================
    Switch (Settings → Background motion)
    ================================================================ */
@@ -814,7 +1387,9 @@ html[data-reader-focus="on"][data-reader-ambience="paused"] .pd-scene {
   .pd-firefly:nth-child(n + 23),
   .pd-ray:nth-child(n + 5),
   .pd-bubble:nth-child(n + 25),
-  .pd-sparkle:nth-child(n + 27) {
+  .pd-sparkle:nth-child(n + 27),
+  .pd-slate-bubble:nth-child(n + 34),
+  .pd-flower-fall:nth-child(n + 56) {
     display: none;
   }
 

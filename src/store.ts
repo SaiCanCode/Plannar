@@ -9,6 +9,7 @@ import {
 } from "@/lib/theme";
 import { successToast } from "@/lib/toasts";
 import { haptic } from "@/lib/haptics";
+import { themeAudio } from "@/lib/themeAudio";
 
 export { THEME_PRESETS, getPresetById, DEFAULT_THEME };
 export type { PLThemeColors };
@@ -18,7 +19,7 @@ export interface UIState {
   focusMode: boolean;
   /** Draws the per-theme animated backdrop (petals, code rain, stars…). */
   ambientMotion: boolean;
-  /** Plays the per-theme soundscape (e.g. the Dune desert ambience). */
+  /** Plays each theme's own soundscape while it is active. */
   themeSound: boolean;
   // Theme
   theme: string;
@@ -56,7 +57,8 @@ export const useUIStore = create<UIState>()(
       setAmbientMotion: (on) => set({ ambientMotion: on }),
       setThemeSound: (on) => {
         set({ themeSound: on });
-        if (on) successToast("Theme sounds on. Dune hums again.");
+        themeAudio.setEnabled(on);
+        if (on) successToast("Theme sounds on. Every theme plays its own soundscape.");
         else successToast("Theme sounds off. Themes stay silent.");
       },
 
@@ -66,6 +68,8 @@ export const useUIStore = create<UIState>()(
         if (preset) {
           applyThemeToRoot(preset.colors);
           set({ accentColor: preset.colors.accent });
+          // Start inside the click gesture so the new theme's sound begins right away.
+          themeAudio.setTheme(themeId);
           successToast(`Theme changed to ${preset.name}.`);
           haptic("tap");
         }

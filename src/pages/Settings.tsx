@@ -10,7 +10,7 @@ import { CharacterPicker } from "@/components/theme/CharacterPicker";
 import { PageTopBar, QuickThemeButton } from "@/components/layout/PageTopBar";
 import { useUIStore } from "@/store";
 import { cn } from "@/lib/utils";
-import { themeAudio } from "@/lib/themeAudio";
+import { THEME_SOUND_INFO, isThemeSoundId } from "@/lib/themeAudio";
 import { successToast } from "@/lib/toasts";
 import { haptic } from "@/lib/haptics";
 import { GoogleCalendarConnect } from "@/components/settings/GoogleCalendarConnect";
@@ -69,8 +69,9 @@ function toSquareDataUrl(file: File): Promise<string> {
 
 export function Settings() {
   const { logOut, user } = useAuth();
-  const { ambientMotion, setAmbientMotion, themeSound, setThemeSound } = useUIStore();
+  const { theme, ambientMotion, setAmbientMotion, themeSound, setThemeSound } = useUIStore();
   const [activeTab, setActiveTab] = useState<TabId>("colors");
+  const soundInfo = isThemeSoundId(theme) ? THEME_SOUND_INFO[theme] : null;
 
   /* Profile picture: stored on this device, downscaled to a 256px square. */
   const [avatar, setAvatar] = useState<string | null>(readAvatar);
@@ -216,7 +217,7 @@ export function Settings() {
               </CardContent>
             </Card>
 
-            {/* Theme sounds - the Dune desert soundscape */}
+            {/* Theme sounds — every preset has its own soundscape */}
             <Card>
               <CardHeader>
                 <div className="flex items-center gap-3">
@@ -225,17 +226,21 @@ export function Settings() {
                   </span>
                   <div>
                     <CardTitle>Theme sounds</CardTitle>
-                    <CardDescription>Some themes come with their own quiet soundscape.</CardDescription>
+                    <CardDescription>Every theme carries its own generative soundscape.</CardDescription>
                   </div>
                 </div>
               </CardHeader>
               <CardContent>
                 <div className="panel flex items-center justify-between gap-4 p-3.5">
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold text-ink">Dune ambience</div>
+                    <div className="text-sm font-semibold text-ink">
+                      {soundInfo ? soundInfo.name : "Theme soundscape"}
+                    </div>
                     <div className="text-xs text-muted" role="status">
                       {themeSound
-                        ? "On — Dune hums softly while its theme is active."
+                        ? soundInfo
+                          ? `On — ${soundInfo.name} plays while this theme is active.`
+                          : "On — each theme plays its own sound automatically."
                         : "Off — themes stay silent."}
                     </div>
                   </div>
@@ -246,7 +251,6 @@ export function Settings() {
                     aria-label="Theme sounds"
                     onClick={() => {
                       setThemeSound(!themeSound);
-                      themeAudio.setEnabled(!themeSound);
                       haptic("tap");
                     }}
                     className={cn("motion-switch", themeSound && "motion-switch-on")}
@@ -254,11 +258,17 @@ export function Settings() {
                     <span className="motion-switch-knob" />
                   </button>
                 </div>
-                <p className="mt-3 text-[11px] leading-relaxed text-muted">
-                  Picking the Dune theme starts a desert soundscape — low drones, wind over sand and a
-                  slow melody, inspired by the 2021 Dune films. It is synthesised live by PLANNAR; the
-                  official Hans Zimmer soundtrack is copyrighted, so the real thing is never bundled or
-                  streamed. Paused automatically during reading focus.
+                {soundInfo && (
+                  <p className="mt-3 text-[11px] leading-relaxed text-muted">
+                    <span className="font-medium text-ink">{soundInfo.name}:</span> {soundInfo.blurb} Picking
+                    another theme starts its own sound right away.
+                  </p>
+                )}
+                <p className="mt-2 text-[11px] leading-relaxed text-muted">
+                  Paper Lanterns · Blue Hour · Jade Tea Garden · Dune Ambience · Moonlit Lullaby ·
+                  Blossom Breeze · Neon Pulse · Woodland Morning · Lavender Music Box. Every soundscape
+                  is synthesised live by PLANNAR — nothing is streamed or bundled — and pauses
+                  automatically during reading focus.
                 </p>
               </CardContent>
             </Card>

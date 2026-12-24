@@ -27,7 +27,7 @@ export function ThemeInitializer() {
     StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light }).catch(() => {});
   }, [theme, customColors]);
 
-  /* The Dune theme hums with its desert soundscape while active.
+  /* Each theme starts its own soundscape while active.
      Opt-out lives in Settings -> Colors -> Theme sounds. */
   useEffect(() => {
     themeAudio.setEnabled(themeSound);
