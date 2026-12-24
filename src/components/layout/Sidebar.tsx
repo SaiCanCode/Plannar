@@ -4,6 +4,7 @@ import { NAV_ITEMS } from "@/lib/nav";
 import { useUIStore } from "@/store";
 import { useAuth } from "@/hooks/useAuth";
 import { isDarkTheme } from "@/lib/theme";
+import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 
 /** Quick light/dark flip between Paper and Night (full palettes live in Settings). */
@@ -39,6 +40,7 @@ export function Sidebar() {
             to={item.to}
             end={item.to === "/"}
             aria-label={item.name}
+            onClick={() => haptic("tap")}
             className={({ isActive }) => cn("side-btn group", isActive && "side-btn-active")}
           >
             <item.icon className="h-5 w-5" strokeWidth={2.1} />
@@ -50,7 +52,10 @@ export function Sidebar() {
       <div className="flex flex-col items-center gap-2.5">
         <button
           type="button"
-          onClick={toggle}
+          onClick={() => {
+            haptic("tap");
+            toggle();
+          }}
           aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
           className="icon-btn group !h-12 !w-12 !rounded-2xl"
         >

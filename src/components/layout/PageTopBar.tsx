@@ -45,13 +45,4 @@ export function QuickThemeButton() {
   );
 }
 
-/** Plain footer that sits in normal flow at the very end of a page. */
-export function AppFooter() {
-  return (
-    <footer className="px-5 pb-6 pt-8 text-center text-xs font-medium text-muted sm:px-7 lg:px-10">
-      <span className="font-display font-semibold tracking-[0.16em] text-ink">PLANNAR</span>
-      <span className="mx-2 opacity-50">·</span>
-      No subscription · No payments · No AI · Yours
-    </footer>
-  );
-}
+/** Round 3D button that flips between the Paper (light) and Night (dark) palettes. */

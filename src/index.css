@@ -33,6 +33,10 @@
     bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
     right: calc(1.5rem + env(safe-area-inset-right, 0px));
   }
+  html.native-app [data-testid="speed-dial-dial"] {
+    bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    right: calc(1.5rem + env(safe-area-inset-right, 0px));
+  }
   html.native-app [data-testid="speed-dial-overlay"] {
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -925,5 +929,27 @@
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+/* ---------- toasts (app-wide action feedback) ---------- */
+.pl-toast {
+  animation: pl-toast-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pl-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-toast {
+    animation: none;
   }
 }

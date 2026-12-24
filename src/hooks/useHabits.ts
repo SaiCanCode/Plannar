@@ -4,6 +4,8 @@ import { type Habit } from "@/types";
 import { fromRow } from "@/lib/mappers";
 import { onDataChanged, notifyDataChanged } from "@/lib/events";
 import { customHabitKind, customHabitName } from "@/lib/habitKinds";
+import { successToast } from "@/lib/toasts";
+import { haptic } from "@/lib/haptics";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -94,6 +96,8 @@ export function useHabits() {
           ? prev.map((h) => (h.kind === kind ? mapped : h))
           : [...prev, mapped]
       );
+      successToast("Streak logged.");
+      haptic("success");
     } else {
       const { data, error } = await supabase
         .from("habits")
@@ -107,6 +111,8 @@ export function useHabits() {
       }
       if (data) {
         setHabits((prev) => [...prev.filter((h) => h.kind !== kind), fromRow<Habit>(data)]);
+        successToast("Streak logged.");
+        haptic("success");
       }
     }
   }, []);
@@ -120,6 +126,8 @@ export function useHabits() {
     }
     setHabits((prev) => prev.filter((h) => h.id !== id));
     notifyDataChanged("habits");
+    successToast("Habit reset.");
+    haptic("light");
     return true;
   }, []);
 
@@ -163,6 +171,8 @@ export function useHabits() {
       if (data) {
         setHabits((prev) => [...prev, fromRow<Habit>(data)]);
         notifyDataChanged("habits");
+        successToast("Habit created.");
+        haptic("success");
       }
       return { ok: true };
     },

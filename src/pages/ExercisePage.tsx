@@ -16,7 +16,7 @@ import {
   Trash2,
   Wind,
 } from "lucide-react";
-import { PageTopBar, AppFooter, QuickThemeButton } from "@/components/layout/PageTopBar";
+import { PageTopBar, QuickThemeButton } from "@/components/layout/PageTopBar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -709,8 +709,6 @@ export function ExercisePage() {
           </Card>
         </div>
       </main>
-
-      <AppFooter />
     </div>
   );
 }

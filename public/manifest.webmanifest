@@ -1,6 +1,6 @@
 {
   "id": "/",
-  "name": "PLANNAR — Lock in. Plan your day.",
+  "name": "PLANNAR · Lock in. Plan your day.",
   "short_name": "PLANNAR",
   "description": "Your whole life on one calm dashboard. Tasks, goals, habits, reading, money, journal, exercise and your calendar — no subscription, no AI.",
   "lang": "en",
@@ -8,6 +8,9 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "launch_handler": { "client_mode": "focus-existing" },
+  "handle_links": "preferred",
   "background_color": "#FAF9F6",
   "theme_color": "#FAF9F6",
   "categories": ["productivity", "lifestyle"],

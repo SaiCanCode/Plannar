@@ -1,8 +1,9 @@
 /**
  * Google Calendar integration for PLANNAR.
  *
- * Connects a Google account via the Calendar API (OAuth 2.0, same-tab callback
- * route so nothing extra needs to be bundled). Once connected you can:
+ * Connects a Google account through the `google-calendar` Supabase Edge
+ * Function (OAuth 2.0 code flow, same-tab callback route). Once connected you
+ * can:
  *  - pull Google Calendar events into your Plannar schedule
  *  - push Plannar schedule blocks to Google Calendar
  *
@@ -11,15 +12,23 @@
  * URI = <origin>/__google-calendar-callback). Until then, the connect card
  * shows setup instructions instead of a real sign-in button.
  *
- * The access token lives in this browser's localStorage (the same place
- * PLANNAR already keeps its Supabase session). It is never sent anywhere
- * except googleapis.com.
+ * Authorization uses the OAuth code flow: the browser is sent to Google with a
+ * one-time CSRF `state`, Google answers on /__google-calendar-callback with
+ * ?code=...&state=..., and the Edge Function exchanges the code for tokens,
+ * keeping them server-side in the `google_calendar_connections` table and
+ * refreshing them when they expire. The browser never holds a Google token;
+ * every calendar call below is proxied through the Edge Function. Only the
+ * event-id <-> block-id maps stay in localStorage.
  */
 
-const API = "https://www.googleapis.com/calendar/v3";
-const TOKEN_KEY = "plannar-gcal-token";
+import { supabase, supabaseUrl } from "@/supabase";
+
+const FUNCTION_URL = `${supabaseUrl}/functions/v1/google-calendar`;
 const MAP_KEY = "plannar-gcal-map"; // { [googleEventId]: { plannarId, title, start, end } }
 const REVERSE_KEY = "plannar-gcal-reverse"; // { [plannarId]: googleEventId }
+const STATE_KEY = "plannar-gcal-state"; // one-time CSRF state for the OAuth round trip
+// Legacy key from the old implicit-flow build; clearToken() still scrubs it.
+const LEGACY_TOKEN_KEY = "plannar-gcal-token";
 
 const clientId =
   typeof import.meta !== "undefined" && import.meta.env
@@ -35,12 +44,32 @@ export function googleCalendarConfigured() {
   return Boolean(clientId) && clientId !== "YOUR_GOOGLE_CLIENT_ID";
 }
 
+function randomState(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  // Very old webviews: crypto isn't guaranteed, fall back to Math.random.
+  return Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
+}
+
 export function authUrl() {
+  // Code flow: Google answers with ?code=...&state=... and the Edge Function
+  // exchanges the code for tokens (which it keeps server-side). `state` is
+  // stashed here so the callback route can verify the round trip wasn't forged.
+  const state = randomState();
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify({ state, at: Date.now() }));
+  } catch {
+    // Storage unavailable: verification will then fail closed, which is safe.
+  }
   const params = new URLSearchParams({
     client_id: clientId ?? "",
     redirect_uri: redirectUri,
-    response_type: "token",
+    response_type: "code",
     scope,
+    state,
     access_type: "offline",
     prompt: "consent",
   });
@@ -51,133 +80,168 @@ export function callbackPath() {
   return "/__google-calendar-callback";
 }
 
-/** Call this from the /__google-calendar-callback route to capture the token. */
-export function captureCallbackToken(): { accessToken: string | null; expiresIn: number | null } {
-  if (typeof location === "undefined") return { accessToken: null, expiresIn: null };
-  const hash = location.hash.slice(1);
-  const params = new URLSearchParams(hash);
-  const accessToken = params.get("access_token") || null;
-  const expiresIn = params.get("expires_in") ? Number(params.get("expires_in")) : null;
-  if (accessToken) {
-    const record = { accessToken, acquiredAt: Date.now(), expiresIn };
-    try {
-      localStorage.setItem(TOKEN_KEY, JSON.stringify(record));
-    } catch {
-      // ignore
-    }
-    // clean the hash so the URL is tidy
-    try {
-      history.replaceState(null, document.title, location.pathname);
-    } catch {
-      // ignore
-    }
-  }
-  return { accessToken, expiresIn };
-}
-
-export function getToken() {
+/** Read-and-clear the stashed state. Stale entries older than 10 minutes expire. */
+export function consumeAuthState(): string | null {
   if (typeof localStorage === "undefined") return null;
   try {
-    const record = JSON.parse(localStorage.getItem(TOKEN_KEY) ?? "null");
-    if (!record || !record.accessToken) return null;
-    if (record.expiresIn && record.acquiredAt && Date.now() - record.acquiredAt > record.expiresIn * 1000) {
-      return null; // expired
-    }
-    return record.accessToken;
+    const raw = localStorage.getItem(STATE_KEY);
+    localStorage.removeItem(STATE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { state?: string; at?: number };
+    if (!parsed.state || typeof parsed.at !== "number") return null;
+    if (Date.now() - parsed.at > 10 * 60 * 1000) return null;
+    return parsed.state;
   } catch {
     return null;
   }
 }
 
+/** Scrub every Google-related localStorage key (legacy token, maps, state). */
 export function clearToken() {
   if (typeof localStorage === "undefined") return;
   try {
-    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(LEGACY_TOKEN_KEY);
     localStorage.removeItem(MAP_KEY);
     localStorage.removeItem(REVERSE_KEY);
+    localStorage.removeItem(STATE_KEY);
   } catch {
     // ignore
   }
 }
 
-export function isConnected() {
-  return Boolean(getToken());
+/* ---------------------------------------------------------------- */
+/* Edge Function plumbing                                           */
+/* ---------------------------------------------------------------- */
+
+function describeFunctionError(status: number, body: { error?: unknown } | null): string {
+  const raw = body?.error;
+  if (typeof raw === "string") {
+    if (raw === "not_connected") {
+      return "Google Calendar isn't connected yet. Press Connect Google Calendar first.";
+    }
+    if (raw === "unauthorized") {
+      return "Your PLANNAR session expired. Sign in again, then try again.";
+    }
+    return raw;
+  }
+  if (raw && typeof raw === "object") {
+    const err = raw as { error?: unknown; message?: unknown; error_description?: unknown };
+    if (typeof err.error_description === "string" && err.error_description) {
+      return err.error_description;
+    }
+    if (typeof err.message === "string" && err.message) return err.message;
+    if (typeof err.error === "string" && err.error) return err.error;
+  }
+  if (status === 401) {
+    return "Your PLANNAR session expired. Sign in again, then try again.";
+  }
+  return `Google Calendar service error (${status}). Try again.`;
 }
 
-type GCalEvent = {
+async function callFunction<T = Record<string, unknown>>(
+  action: string,
+  payload: Record<string, unknown> = {}
+): Promise<T> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) {
+    throw new Error("Sign in to PLANNAR first, then connect Google Calendar.");
+  }
+  const res = await fetch(FUNCTION_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ action, ...payload }),
+  });
+  const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
+  if (!res.ok) {
+    throw new Error(describeFunctionError(res.status, body));
+  }
+  return (body ?? {}) as T;
+}
+
+/** Ask the Edge Function whether this user has a live Google connection. */
+export async function checkConnection(): Promise<boolean> {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return false;
+    const body = await callFunction<{ connected?: boolean }>("status");
+    return Boolean(body.connected);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Revoke the grant at Google and drop the stored tokens. Also scrubs the
+ * legacy localStorage keys so a stale connect state can't linger.
+ */
+export async function disconnectGoogle(): Promise<{ ok: boolean; error?: string }> {
+  try {
+    await callFunction("disconnect");
+    clearToken();
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/* ---------------------------------------------------------------- */
+/* Google Calendar API through the Edge Function                    */
+/* ---------------------------------------------------------------- */
+
+export type GCalEvent = {
   id: string;
-  summary: string;
-  description?: string;
+  summary?: string;
   start: { dateTime?: string; date?: string };
   end: { dateTime?: string; date?: string };
   status?: string;
 };
 
-async function gcal(path: string, init?: RequestInit) {
-  const token = getToken();
-  if (!token) throw new Error("Not connected to Google Calendar.");
-  const url = new URL(`${API}${path}`);
-  url.searchParams.set("access_token", token);
-  const res = await fetch(url.toString(), init);
-  if (!res.ok) {
-    if (res.status === 401 || res.status === 403) clearToken();
-    throw new Error(`Google Calendar API error ${res.status}`);
+function timeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return "UTC";
   }
-  return res.json();
 }
 
-export async function listEvents(
-  timeMin: string,
-  timeMax: string,
-  calendarId = "primary"
-): Promise<GCalEvent[]> {
-  const data = await gcal(
-    `/calendars/${encodeURIComponent(calendarId)}/events` +
-      `?timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}` +
-      `&singleEvents=true&orderBy=startTime&maxResults=2500`
-  );
-  return (data.items ?? []).filter((e: GCalEvent) => e.status !== "cancelled");
+export async function listEvents(timeMin: string, timeMax: string): Promise<GCalEvent[]> {
+  const body = await callFunction<{ events?: GCalEvent[] }>("list", { timeMin, timeMax });
+  return body.events ?? [];
 }
 
 export async function insertEvent(event: {
   summary: string;
-  description?: string;
   start: string; // ISO
   end: string; // ISO
-}) {
-  return gcal("/calendars/primary/events", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      summary: event.summary,
-      description: event.description,
-      start: { dateTime: event.start, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
-      end: { dateTime: event.end, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
-    }),
+}): Promise<{ id: string }> {
+  const body = await callFunction<{ eventId?: string }>("insert", {
+    summary: event.summary,
+    start: event.start,
+    end: event.end,
+    timeZone: timeZone(),
   });
+  if (!body.eventId) throw new Error("Google didn't return an event id.");
+  return { id: body.eventId };
 }
 
 export async function updateEvent(
   eventId: string,
-  event: { summary?: string; description?: string; start?: string; end?: string }
-) {
-  return gcal(`/calendars/primary/events/${encodeURIComponent(eventId)}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      ...(event.summary !== undefined && { summary: event.summary }),
-      ...(event.description !== undefined && { description: event.description }),
-      ...(event.start &&
-        event.end && {
-          start: { dateTime: event.start, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
-          end: { dateTime: event.end, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
-        }),
-    }),
+  event: { summary?: string; start?: string; end?: string }
+): Promise<void> {
+  await callFunction("update", {
+    googleEventId: eventId,
+    summary: event.summary,
+    start: event.start,
+    end: event.end,
+    timeZone: timeZone(),
   });
 }
 
-export async function deleteEvent(eventId: string) {
-  return gcal(`/calendars/primary/events/${encodeURIComponent(eventId)}`, { method: "DELETE" });
+export async function deleteEvent(eventId: string): Promise<void> {
+  await callFunction("delete", { googleEventId: eventId });
 }
 
 /* ---------------------------------------------------------------- */
@@ -234,6 +298,9 @@ export async function importEvents(timeMin: string, timeMax: string): Promise<{
   let imported = 0;
   let skipped = 0;
 
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Sign in to PLANNAR first, then connect Google Calendar.");
+
   for (const ev of events) {
     if (map[ev.id]) {
       skipped++;
@@ -250,9 +317,6 @@ export async function importEvents(timeMin: string, timeMax: string): Promise<{
       skipped++;
       continue;
     }
-    const { supabase } = await import("@/supabase");
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) break;
     const { data, error } = await supabase
       .from("schedule_blocks")
       .insert({
@@ -260,7 +324,7 @@ export async function importEvents(timeMin: string, timeMax: string): Promise<{
         start,
         end,
         color: "accent",
-        allDay: false,
+        all_day: false,
         user_id: user.id,
       })
       .select()

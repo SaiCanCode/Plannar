@@ -4,6 +4,8 @@ import { type BodyStats, type ExerciseLog } from "@/types";
 import { fromRow, toRow } from "@/lib/mappers";
 import { isMissingTable, friendlyTableError } from "@/lib/errors";
 import { onDataChanged } from "@/lib/events";
+import { successToast } from "@/lib/toasts";
+import { haptic } from "@/lib/haptics";
 
 const BODY_KEY = "plannar-body";
 
@@ -114,6 +116,7 @@ export function useBodyProfile() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
       setSync("local");
+      successToast(hasAny(next) ? "Body stats saved on this device." : "Body stats cleared.");
       return "local" as const;
     }
     setSync("saving");
@@ -123,6 +126,8 @@ export function useBodyProfile() {
     );
     const result = error ? ("local" as const) : ("synced" as const);
     setSync(result);
+    successToast(hasAny(next) ? "Body stats saved." : "Body stats cleared.");
+    haptic("light");
     return result;
   }, []);
 
@@ -214,6 +219,8 @@ export function useExerciseLogs() {
         setLogs((prev) => [fromRow<ExerciseLog>(data), ...prev].slice(0, 60));
         setError(null);
         setMissing(false);
+        successToast("Session logged.");
+        haptic("success");
       }
       return { ok: true };
     },
@@ -227,6 +234,8 @@ export function useExerciseLogs() {
       return false;
     }
     setLogs((prev) => prev.filter((l) => l.id !== id));
+    successToast("Session deleted.");
+    haptic("light");
     return true;
   }, []);
 

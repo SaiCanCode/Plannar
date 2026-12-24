@@ -17,6 +17,7 @@ import { Settings } from "@/pages/Settings";
 import { GoogleCalendarCallback } from "@/pages/GoogleCalendarCallback";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { ThemeBackdrop } from "@/components/theme/ThemeBackdrop";
+import { ToastHost } from "@/components/ui/ToastHost";
 import { notifications } from "@/lib/notifications";
 
 // The eBook reader (and its EPUB/PDF engines) loads on demand so the main
@@ -47,16 +48,17 @@ export function App() {
     <BrowserRouter>
       {/* Ambient scene sits behind everything; Routes live above it. */}
       <ThemeBackdrop />
+      {/* Action feedback toasts - every important event announces itself. */}
+      <ToastHost />
       <div className="relative z-10">
         <Routes>
           <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
           <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
-          <Route
-            path="/forgot-password"
-            element={<GuestRoute><ForgotPassword /></GuestRoute>} />
-          <Route
-            path="/reset-password"
-            element={<GuestRoute><ResetPassword /></GuestRoute>} />
+          <Route path="/forgot-password" element={<GuestRoute><ForgotPassword /></GuestRoute>} />
+          {/* Deliberately not a GuestRoute: it must render both for a
+              recovery-link session and for a signed-in user coming from
+              Settings -> Account -> Reset password. */}
+          <Route path="/reset-password" element={<ResetPassword />} />
           {/* Reader lives outside DashboardLayout so opening a book drops straight into focus. */}
           <Route
             path="/read/:bookId"

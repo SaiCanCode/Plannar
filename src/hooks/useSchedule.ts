@@ -3,6 +3,8 @@ import { supabase } from "@/supabase";
 import { type ScheduleBlock } from "@/types";
 import { fromRow, toRow } from "@/lib/mappers";
 import { onDataChanged } from "@/lib/events";
+import { successToast } from "@/lib/toasts";
+import { haptic } from "@/lib/haptics";
 
 export function useSchedule() {
   const [blocks, setBlocks] = useState<ScheduleBlock[]>([]);
@@ -69,6 +71,8 @@ export function useSchedule() {
             (a, b) => new Date(a.start).getTime() - new Date(b.start).getTime()
           )
         );
+        successToast("Block added.");
+        haptic("light");
         return id;
       }
       return null;
@@ -83,6 +87,8 @@ export function useSchedule() {
       return false;
     }
     setBlocks((prev) => prev.filter((b) => b.id !== id));
+    successToast("Block deleted.");
+    haptic("light");
     return true;
   }, []);
 
@@ -105,6 +111,7 @@ export function useSchedule() {
       setBlocks((prev) =>
         prev.map((b) => (b.id === id ? { ...b, ...changes } : b))
       );
+      successToast("Block updated.");
       return true;
     },
     []

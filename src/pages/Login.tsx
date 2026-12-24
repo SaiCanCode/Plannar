@@ -101,10 +101,6 @@ export function Login() {
               </Button>
             </Link>
           </CardContent>
-
-          <p className="mt-6 border-t border-border pt-5 text-center text-xs text-muted">
-            No subscription · No payments · No AI · Yours
-          </p>
         </Card>
       </div>
     </div>

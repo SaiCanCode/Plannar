@@ -3,7 +3,12 @@
  *   1. vite build            -> dist/ (the PWA assets)
  *   2. cap sync android      -> copies dist/ + plugins into android/
  *   3. gradlew assembleDebug -> android/app/build/outputs/apk/debug/app-debug.apk
- *   4. copies the APK to ./PLANNAR-android-debug.apk for easy sharing to a phone
+ *   4. copies the APK to ./PLANNAR-<version>-android-debug.apk (e.g.
+ *      PLANNAR-1.0.04-android-debug.apk) for easy sharing to a phone
+ *
+ * The app version is read from ./VERSION at the repo root so the Android
+ * versionName, integer versionCode and APK filename always match. Bump that
+ * one file (e.g. 1.0.05) for the next release build.
  *
  * Requires the Android SDK (ANDROID_HOME or android/local.properties) and a
  * JDK 21+ (Capacitor 9 compiles with Java 21). If JAVA_HOME points at an older
@@ -17,6 +22,15 @@ const path = require("path");
 const ROOT = path.resolve(__dirname, "..");
 const ANDROID = path.join(ROOT, "android");
 const isWin = process.platform === "win32";
+
+const appVersion = fs.readFileSync(path.join(ROOT, "VERSION"), "utf8").trim();
+if (!/^\d+\.\d+\.\d+$/.test(appVersion)) {
+  console.error(`Invalid VERSION "${appVersion}" - expected three numbers like 1.0.04.`);
+  process.exit(1);
+}
+const [major, minor, patch] = appVersion.split(".").map(Number);
+const versionCode = major * 10000 + minor * 100 + patch;
+const apkName = `PLANNAR-${appVersion}-android-debug.apk`;
 
 function run(cmd, cwd, env) {
   console.log(`\n> ${cmd}`);
@@ -70,6 +84,7 @@ if (!javaHome) {
 }
 const env = { ...process.env, JAVA_HOME: javaHome, PATH: `${path.join(javaHome, "bin")}${path.delimiter}${process.env.PATH ?? ""}` };
 console.log(`Using JAVA_HOME=${javaHome}`);
+console.log(`Building PLANNAR ${appVersion} (Android versionCode ${versionCode})`);
 
 // 1. Web build
 run("npm run build", ROOT, env);
@@ -86,8 +101,9 @@ if (!fs.existsSync(apk)) {
   console.error(`APK not found at ${apk}`);
   process.exit(1);
 }
-const out = path.join(ROOT, "PLANNAR-android-debug.apk");
+const out = path.join(ROOT, apkName);
 fs.copyFileSync(apk, out);
 const mb = (fs.statSync(out).size / (1024 * 1024)).toFixed(1);
 console.log(`\nAPK ready: ${out} (${mb} MB)`);
-console.log("Install: transfer it to your Android phone and open it, or run `adb install PLANNAR-android-debug.apk`.");
+console.log(`Version: ${appVersion} (versionCode ${versionCode})`);
+console.log(`Install: transfer ${apkName} to your Android phone and open it, or run \`adb install ${apkName}\`.`);

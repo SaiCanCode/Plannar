@@ -34,5 +34,10 @@ export default defineConfig({
   server: {
     port: 5173,
     open: true,
+    watch: {
+      // Versioned APKs are copied into the repo root after a build; watching
+      // them can crash the dev server with EBUSY while Gradle holds the file.
+      ignored: ["**/*.apk"],
+    },
   },
 });

@@ -15,8 +15,14 @@ node_modules/
 *.jks
 *.mobileprovision
 key.properties
+keystore.properties
+*.p8
 google-services.json
 GoogleService-Info.plist
+
+# ─── Supabase CLI state (local session files, project link) ───
+supabase/.temp/
+supabase/.branches/
 
 # ─── Build outputs & caches ───────────────────────────────────
 dist/

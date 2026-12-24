@@ -3,6 +3,8 @@ import { supabase } from "@/supabase";
 import { type Goal } from "@/types";
 import { fromRow, toRow } from "@/lib/mappers";
 import { onDataChanged } from "@/lib/events";
+import { successToast } from "@/lib/toasts";
+import { haptic } from "@/lib/haptics";
 
 export function useGoals() {
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -61,6 +63,8 @@ export function useGoals() {
     }
     if (data) {
       setGoals((prev) => [fromRow<Goal>(data), ...prev]);
+      successToast("Goal added.");
+      haptic("light");
     }
   }, []);
 
@@ -72,6 +76,12 @@ export function useGoals() {
 
     if (!error) {
       setGoals((prev) => prev.map((g) => (g.id === id ? { ...g, progress, status } : g)));
+      if (status === "completed") {
+        successToast("Goal completed! 🎉");
+        haptic("success");
+      } else {
+        successToast(`Goal updated to ${progress}%.`);
+      }
     } else {
       console.error("Failed to update goal:", error.message);
     }
@@ -84,6 +94,8 @@ export function useGoals() {
       return false;
     }
     setGoals((prev) => prev.filter((g) => g.id !== id));
+    successToast("Goal deleted.");
+    haptic("light");
     return true;
   }, []);
 

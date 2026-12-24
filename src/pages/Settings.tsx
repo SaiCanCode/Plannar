@@ -1,73 +1,122 @@
-import { useState, useEffect } from "react";
+import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { Palette, Sparkles, ShieldCheck, LogOut, Database, Wind, Music, Bell, Download } from "lucide-react";
+import { Camera, Palette, Sparkles, ShieldCheck, LogOut, Wind, Music, KeyRound } from "lucide-react";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { ColorPicker } from "@/components/theme/ColorPicker";
 import { ThemePresets } from "@/components/theme/ThemePresets";
 import { CharacterPicker } from "@/components/theme/CharacterPicker";
-import { PageTopBar, AppFooter, QuickThemeButton } from "@/components/layout/PageTopBar";
+import { PageTopBar, QuickThemeButton } from "@/components/layout/PageTopBar";
 import { useUIStore } from "@/store";
-import { themeAudio } from "@/lib/themeAudio";
 import { cn } from "@/lib/utils";
-import { notifications } from "@/lib/notifications";
+import { themeAudio } from "@/lib/themeAudio";
+import { successToast } from "@/lib/toasts";
+import { haptic } from "@/lib/haptics";
 import { GoogleCalendarConnect } from "@/components/settings/GoogleCalendarConnect";
-import { isStandalone, promptInstall, subscribeInstallAvailability } from "@/lib/pwa";
 
 type TabId = "colors" | "character" | "account";
 
-const INFO_ROWS = [
-  {
-    title: "Data privacy",
-    description: "Only you can read your journal",
-    value: "Private",
-  },
-  {
-    title: "AI training",
-    description: "We never train on your data",
-    value: "Off",
-  },
-  {
-    title: "Payments",
-    description: "None. This is free for you.",
-    value: "Free",
-  },
-];
+/** Where the profile picture lives on this device. */
+const AVATAR_KEY = "plannar-avatar";
+
+function readAvatar(): string | null {
+  try {
+    return localStorage.getItem(AVATAR_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Downscale a picked image to a small square JPEG so localStorage stays tiny. */
+function toSquareDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const size = 256;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        URL.revokeObjectURL(url);
+        reject(new Error("Couldn't process that image."));
+        return;
+      }
+      const side = Math.min(img.width, img.height);
+      ctx.drawImage(
+        img,
+        (img.width - side) / 2,
+        (img.height - side) / 2,
+        side,
+        side,
+        0,
+        0,
+        size,
+        size
+      );
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("That file couldn't be read as an image."));
+    };
+    img.src = url;
+  });
+}
 
 export function Settings() {
-  const { logOut } = useAuth();
+  const { logOut, user } = useAuth();
   const { ambientMotion, setAmbientMotion, themeSound, setThemeSound } = useUIStore();
   const [activeTab, setActiveTab] = useState<TabId>("colors");
-  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
-  const [notifPermission, setNotifPermission] = useState<NotificationPermission>("default");
-  const [installAvailable, setInstallAvailable] = useState(false);
-  const [installed, setInstalled] = useState(false);
 
-  useEffect(() => {
-    setInstalled(isStandalone());
-    return subscribeInstallAvailability(setInstallAvailable);
-  }, []);
+  /* Profile picture: stored on this device, downscaled to a 256px square. */
+  const [avatar, setAvatar] = useState<string | null>(readAvatar);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
 
-  useEffect(() => {
-    const enabled = localStorage.getItem("plannar-notifications-enabled") === "1";
-    setNotificationsEnabled(enabled);
-    setNotifPermission(
-      typeof Notification !== "undefined" ? Notification.permission : "denied"
-    );
-  }, []);
-
-  const handleEnableNotifications = async () => {
-    const ok = await notifications.requestPermission();
-    setNotifPermission(notifications.getPermission());
-    if (ok) {
-      setNotificationsEnabled(true);
-      notifications.enable(true);
+  const handleAvatarFile = async (file: File | null) => {
+    if (!file) return;
+    setAvatarError(null);
+    if (!file.type.startsWith("image/")) {
+      setAvatarError("Choose an image file.");
+      return;
+    }
+    setAvatarBusy(true);
+    try {
+      const dataUrl = await toSquareDataUrl(file);
+      try {
+        localStorage.setItem(AVATAR_KEY, dataUrl);
+      } catch {
+        setAvatarError("The photo is too large to store on this device.");
+        return;
+      }
+      setAvatar(dataUrl);
+      successToast("Profile picture updated.");
+      haptic("success");
+    } catch (error) {
+      setAvatarError(error instanceof Error ? error.message : "Couldn't use that image.");
+    } finally {
+      setAvatarBusy(false);
     }
   };
 
-  const handleTestNotification = async () => {
-    await notifications.now("Hello from PLANNAR", "Reminders are working.");
+  const handleRemoveAvatar = () => {
+    try {
+      localStorage.removeItem(AVATAR_KEY);
+    } catch {
+      // ignore
+    }
+    setAvatar(null);
+    if (avatarInputRef.current) avatarInputRef.current.value = "";
+    successToast("Profile picture removed.");
+    haptic("light");
   };
+
+  const avatarInitial = user?.email?.[0]?.toUpperCase() ?? "P";
 
   const tabs: { id: TabId; label: string; icon: React.ElementType }[] = [
     { id: "colors", label: "Colors", icon: Palette },
@@ -167,6 +216,7 @@ export function Settings() {
               </CardContent>
             </Card>
 
+            {/* Theme sounds - the Dune desert soundscape */}
             <Card>
               <CardHeader>
                 <div className="flex items-center gap-3">
@@ -197,6 +247,7 @@ export function Settings() {
                     onClick={() => {
                       setThemeSound(!themeSound);
                       themeAudio.setEnabled(!themeSound);
+                      haptic("tap");
                     }}
                     className={cn("motion-switch", themeSound && "motion-switch-on")}
                   >
@@ -209,78 +260,6 @@ export function Settings() {
                   official Hans Zimmer soundtrack is copyrighted, so the real thing is never bundled or
                   streamed. Paused automatically during reading focus.
                 </p>
-              </CardContent>
-            </Card>
-
-            {/* Notifications */}
-            <Card>
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <span className="icon-tile icon-tile-soft">
-                    <Bell className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <CardTitle>Reminders &amp; notifications</CardTitle>
-                    <CardDescription>
-                      Pop-up reminders for tasks and time blocks, even when the
-                      tab is hidden.
-                    </CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="panel flex items-center justify-between gap-4 p-3.5">
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold text-ink">Enable reminders</div>
-                    <div className="text-xs text-muted">
-                      {notifPermission === "granted"
-                        ? notificationsEnabled
-                          ? "On — you'll get pop-up reminders."
-                          : "Off — turn the switch on to receive reminders."
-                        : notifPermission === "denied"
-                        ? "Denied by the browser — enable in site settings."
-                        : "Not yet granted."}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {notifPermission !== "granted" ? (
-                      <Button size="sm" onClick={handleEnableNotifications}>
-                        Grant permission
-                      </Button>
-                    ) : (
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={notificationsEnabled}
-                        onClick={() => {
-                          setNotificationsEnabled(!notificationsEnabled);
-                          notifications.enable(!notificationsEnabled);
-                        }}
-                        className={cn(
-                          "motion-switch",
-                          notificationsEnabled && "motion-switch-on"
-                        )}
-                      >
-                        <span className="motion-switch-knob" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    size="sm"
-                    disabled={
-                      notifPermission !== "granted" || !notificationsEnabled
-                    }
-                    onClick={handleTestNotification}
-                  >
-                    <Bell className="h-4 w-4" /> Test reminder
-                  </Button>
-                  <p className="text-xs text-muted">
-                    Reminders fire while PLANNAR is open. Install it as a PWA
-                    for the best experience.
-                  </p>
-                </div>
               </CardContent>
             </Card>
 
@@ -324,92 +303,91 @@ export function Settings() {
                   </span>
                   <div>
                     <CardTitle>Account</CardTitle>
-                    <CardDescription>Your data, your rules. No payments, no subscriptions.</CardDescription>
+                    <CardDescription>Your data, your rules.</CardDescription>
                   </div>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-2.5">
-                {INFO_ROWS.map((row) => (
-                  <div key={row.title} className="panel flex items-center justify-between gap-4 p-3.5">
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold text-ink">{row.title}</div>
-                      <div className="text-xs text-muted">{row.description}</div>
-                    </div>
-                    <span className="badge badge-success">{row.value}</span>
+              <CardContent>
+                <div className="panel flex items-center gap-4 p-4">
+                  <div className="relative shrink-0">
+                    {avatar ? (
+                      <img
+                        src={avatar}
+                        alt="Your profile"
+                        className="h-16 w-16 rounded-full border border-border object-cover shadow-[0_6px_12px_-6px_rgba(0,0,0,0.35)]"
+                      />
+                    ) : (
+                      <span className="icon-tile icon-tile-accent flex h-16 w-16 items-center justify-center rounded-full font-display text-xl font-bold">
+                        {avatarInitial}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => avatarInputRef.current?.click()}
+                      disabled={avatarBusy}
+                      aria-label={avatar ? "Change profile picture" : "Add profile picture"}
+                      title={avatar ? "Change photo" : "Add photo"}
+                      className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white/40 bg-accent text-white shadow-md transition-transform hover:scale-105 active:scale-95 disabled:opacity-60"
+                    >
+                      <Camera className="h-3.5 w-3.5" />
+                    </button>
                   </div>
-                ))}
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold text-ink">
+                      {avatar ? "Profile picture" : "Add your picture"}
+                    </div>
+                    <div className="text-xs text-muted">
+                      {avatarBusy
+                        ? "Preparing your photo."
+                        : avatar
+                          ? "Tap the camera to change it."
+                          : "Tap the camera to set a display picture."}
+                    </div>
+                    {avatarError && (
+                      <p role="alert" className="mt-1 text-xs font-medium text-danger">
+                        {avatarError}
+                      </p>
+                    )}
+                    {avatar && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="mt-2"
+                        onClick={handleRemoveAvatar}
+                      >
+                        Remove photo
+                      </Button>
+                    )}
+                  </div>
+                  <input
+                    ref={avatarInputRef}
+                    type="file"
+                    accept="image/*"
+                    aria-label="Choose a profile picture"
+                    className="sr-only"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] ?? null;
+                      e.target.value = "";
+                      void handleAvatarFile(file);
+                    }}
+                  />
+                </div>
               </CardContent>
-              <CardFooter className="mt-5">
+              <CardFooter className="mt-5 flex-col items-stretch gap-2.5">
+                <Link to="/reset-password" className="block">
+                  <Button type="button" variant="soft" className="w-full">
+                    <KeyRound className="h-4 w-4" /> Reset password
+                  </Button>
+                </Link>
                 <Button variant="danger" onClick={logOut} className="w-full">
                   <LogOut className="h-4 w-4" /> Sign out
                 </Button>
               </CardFooter>
             </Card>
-
-            {/* Install as an app (PWA) */}
-            <Card>
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <span className="icon-tile icon-tile-soft">
-                    <Download className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <CardTitle>Install PLANNAR</CardTitle>
-                    <CardDescription>
-                      Add PLANNAR to your home screen — it opens full screen, like an app.
-                    </CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {installed ? (
-                  <div className="panel tint-success tint-success-border-soft rounded-xl p-3.5 text-xs font-medium text-success">
-                    You're running the installed app — offline shell ready, reminders included.
-                  </div>
-                ) : (
-                  <>
-                    {installAvailable && (
-                      <Button
-                        size="sm"
-                        onClick={async () => {
-                          const outcome = await promptInstall();
-                          if (outcome === "accepted") setInstalled(true);
-                        }}
-                      >
-                        <Download className="h-4 w-4" /> Install app
-                      </Button>
-                    )}
-                    <div className="panel space-y-1.5 p-3.5 text-xs leading-relaxed text-muted">
-                      <p>
-                        <span className="font-semibold text-ink">Android (Chrome):</span> menu ⋮ →
-                        Install app / Add to Home screen.
-                      </p>
-                      <p>
-                        <span className="font-semibold text-ink">iPhone (Safari):</span> Share →
-                        Add to Home Screen.
-                      </p>
-                      <p>
-                        <span className="font-semibold text-ink">Desktop:</span> the install icon
-                        appears in the address bar.
-                      </p>
-                      <p className="text-[11px]">
-                        The one-tap install appears over HTTPS — localhost or your deployed URL.
-                      </p>
-                    </div>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-
-            <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-muted">
-              <Database className="h-3.5 w-3.5" />
-              Synced securely with your private Supabase space.
-            </p>
           </div>
         )}
       </main>
-
-      <AppFooter />
     </div>
   );
 }

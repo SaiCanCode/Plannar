@@ -8,8 +8,9 @@ export function DashboardLayout() {
     <div className="min-h-screen">
       <ThemeInitializer />
       <Sidebar />
-      {/* Desktop: leave room for the 5rem icon rail. Mobile: leave room for the FAB speed dial. */}
-      <div className="flex min-h-screen flex-col pb-28 md:pb-0 md:pl-20">
+      {/* Desktop: leave room for the 5rem icon rail. Mobile: compact to the
+          content so the last card ends cleanly at the viewport bottom. */}
+      <div className="flex min-h-screen flex-col md:pl-20">
         <Outlet />
       </div>
       <MobileSpeedDial />

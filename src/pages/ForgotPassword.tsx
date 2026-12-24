@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/Card";
 import { LayoutDashboard, ArrowLeft } from "lucide-react";
+import { successToast } from "@/lib/toasts";
 
 export function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -25,12 +26,20 @@ export function ForgotPassword() {
     setIsLoading(true);
     try {
       await resetPassword(email.trim());
+      successToast("Password reset link sent.");
       setInfo(
-        "If an account exists for that email, you’ll receive a password reset link. Check your inbox."
+        "If an account exists for that email, a reset link is on its way. Open it on this device to choose a new password - check spam if it doesn't arrive."
       );
       setEmail("");
     } catch (err: any) {
-      setError(err.message || "Couldn’t send the reset email. Try again.");
+      const msg = err?.message || "";
+      if (/rate limit|too many|security purposes/i.test(msg)) {
+        setError("Too many reset emails were requested. Wait a few minutes, then try again.");
+      } else if (/invalid.*email|unable to validate email/i.test(msg)) {
+        setError("That email address doesn't look right. Check it and try again.");
+      } else {
+        setError(msg || "Couldn't send the reset email. Try again.");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -61,12 +70,18 @@ export function ForgotPassword() {
 
           <CardContent className="space-y-4">
             {error && (
-              <div className="tint-danger tint-danger-border rounded-xl border px-3.5 py-2.5 text-sm font-medium text-danger">
+              <div
+                role="alert"
+                className="tint-danger tint-danger-border rounded-xl border px-3.5 py-2.5 text-sm font-medium text-danger"
+              >
                 {error}
               </div>
             )}
             {info && (
-              <div className="tint-success tint-success-border-soft rounded-xl border px-3.5 py-2.5 text-sm font-medium text-success">
+              <div
+                role="status"
+                className="tint-success tint-success-border-soft rounded-xl border px-3.5 py-2.5 text-sm font-medium text-success"
+              >
                 {info}
               </div>
             )}
@@ -75,6 +90,8 @@ export function ForgotPassword() {
               <Input
                 label="Email"
                 type="email"
+                inputMode="email"
+                autoComplete="email"
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -84,10 +101,6 @@ export function ForgotPassword() {
                 {isLoading ? "Sending…" : "Send reset link"}
               </Button>
             </form>
-
-            <p className="mt-6 border-t border-border pt-5 text-center text-xs text-muted">
-              No subscription · No payments · No AI · Yours
-            </p>
           </CardContent>
         </Card>
       </div>

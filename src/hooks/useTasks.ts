@@ -3,6 +3,8 @@ import { supabase } from "@/supabase";
 import { type Task } from "@/types";
 import { fromRow, toRow } from "@/lib/mappers";
 import { onDataChanged } from "@/lib/events";
+import { successToast } from "@/lib/toasts";
+import { haptic } from "@/lib/haptics";
 
 export function useTasks() {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -63,6 +65,8 @@ export function useTasks() {
       }
       if (data) {
         setTasks((prev) => [fromRow<Task>(data), ...prev]);
+        successToast("Task added.");
+        haptic("light");
         return data.id;
       }
       return null;
@@ -79,6 +83,12 @@ export function useTasks() {
 
     if (!error) {
       setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, completed, completedAt } : t)));
+      if (completed) {
+        successToast("Task completed.");
+        haptic("success");
+      } else {
+        successToast("Task reopened.");
+      }
     }
   }, []);
 
@@ -86,6 +96,8 @@ export function useTasks() {
     const { error } = await supabase.from("tasks").delete().eq("id", id);
     if (!error) {
       setTasks((prev) => prev.filter((t) => t.id !== id));
+      successToast("Task deleted.");
+      haptic("light");
     }
   }, []);
 

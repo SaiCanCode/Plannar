@@ -4,6 +4,8 @@ import { type JournalEntry } from "@/types";
 import { fromRow, toRow } from "@/lib/mappers";
 import { isMissingTable, friendlyTableError } from "@/lib/errors";
 import { onDataChanged } from "@/lib/events";
+import { successToast } from "@/lib/toasts";
+import { haptic } from "@/lib/haptics";
 
 export function useJournal() {
   const [entries, setEntries] = useState<JournalEntry[]>([]);
@@ -75,6 +77,8 @@ export function useJournal() {
         setEntries((prev) => [fromRow<JournalEntry>(data), ...prev]);
         setError(null);
         setMissing(false);
+        successToast("Entry saved.");
+        haptic("light");
       }
       return { ok: true };
     },
@@ -88,6 +92,8 @@ export function useJournal() {
       return false;
     }
     setEntries((prev) => prev.filter((e) => e.id !== id));
+    successToast("Entry deleted.");
+    haptic("light");
     return true;
   }, []);
 

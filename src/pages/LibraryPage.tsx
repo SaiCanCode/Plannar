@@ -1,4 +1,4 @@
-import { PageTopBar, AppFooter, QuickThemeButton } from "@/components/layout/PageTopBar";
+import { PageTopBar, QuickThemeButton } from "@/components/layout/PageTopBar";
 import { BookTracker } from "@/components/widgets/BookTracker";
 
 export function LibraryPage() {
@@ -12,7 +12,6 @@ export function LibraryPage() {
           <BookTracker showLink={false} />
         </div>
       </main>
-      <AppFooter />
     </div>
   );
 }

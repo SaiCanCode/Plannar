@@ -14,7 +14,7 @@ import {
   UtensilsCrossed,
   Wallet,
 } from "lucide-react";
-import { PageTopBar, AppFooter, QuickThemeButton } from "@/components/layout/PageTopBar";
+import { PageTopBar, QuickThemeButton } from "@/components/layout/PageTopBar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -383,8 +383,6 @@ export function ExpensesPage() {
           </Card>
         </div>
       </main>
-
-      <AppFooter />
     </div>
   );
 }

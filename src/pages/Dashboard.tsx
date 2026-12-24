@@ -7,7 +7,7 @@ import { GoalsGrid } from "@/components/widgets/GoalsGrid";
 import { BookTracker } from "@/components/widgets/BookTracker";
 import { HabitStreaks } from "@/components/widgets/HabitStreaks";
 import { TodaySchedule } from "@/components/widgets/TodaySchedule";
-import { PageTopBar, AppFooter, QuickThemeButton } from "@/components/layout/PageTopBar";
+import { PageTopBar, QuickThemeButton } from "@/components/layout/PageTopBar";
 import { useUIStore } from "@/store";
 import { Crosshair } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -116,8 +116,6 @@ export function Dashboard() {
           )}
         </div>
       </main>
-
-      <AppFooter />
     </div>
   );
 }

@@ -1,6 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/supabase";
+import { clearRecoveryPending } from "@/lib/passwordReset";
+import { successToast } from "@/lib/toasts";
+import { haptic } from "@/lib/haptics";
 
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
@@ -33,6 +36,9 @@ export function useAuth() {
       password,
     });
     if (error) throw error;
+    clearRecoveryPending();
+    successToast("You're logged in. Lock in.");
+    haptic("success");
     return data;
   }, []);
 
@@ -42,6 +48,7 @@ export function useAuth() {
       password,
     });
     if (error) throw error;
+    clearRecoveryPending();
     return data;
   }, []);
 
@@ -58,9 +65,29 @@ export function useAuth() {
     if (error) throw error;
   }, []);
 
+  /**
+   * In-app password reset for a signed-in user: re-authenticate with the
+   * current password first, then save the new one.
+   */
+  const changePassword = useCallback(
+    async (email: string, currentPassword: string, newPassword: string) => {
+      const { error: verifyError } = await supabase.auth.signInWithPassword({
+        email,
+        password: currentPassword,
+      });
+      if (verifyError) throw verifyError;
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+    },
+    []
+  );
+
   const logOut = useCallback(async () => {
+    clearRecoveryPending();
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
+    successToast("You've logged out. See you soon.");
+    haptic("light");
   }, []);
 
   return {
@@ -71,6 +98,7 @@ export function useAuth() {
     signUp,
     resetPassword,
     updatePassword,
+    changePassword,
     logOut,
     isAuthenticated: !!user,
   };

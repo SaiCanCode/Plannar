@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/Card";
 import { LayoutDashboard, ArrowLeft } from "lucide-react";
+import { friendlyPasswordError } from "@/lib/errors";
+import { successToast } from "@/lib/toasts";
+import { haptic } from "@/lib/haptics";
 
 export function Register() {
   const [email, setEmail] = useState("");
@@ -29,13 +32,18 @@ export function Register() {
       const data = await signUp(email, password);
       if (data?.session) {
         // Signed in immediately (email confirmation disabled)
+        successToast("Account created - welcome to PLANNAR.");
+        haptic("success");
         navigate("/");
       } else {
-        // Email confirmation required — Supabase sent a confirmation link
+        // Email confirmation required - Supabase sent a confirmation link
+        successToast("Account created. Check your email to confirm.");
+        haptic("success");
         setInfo("Account created! Check your email for a confirmation link, then sign in.");
       }
     } catch (err: any) {
-      setError(err.message || "Registration failed");
+      haptic("error");
+      setError(friendlyPasswordError(err, "Registration failed"));
     } finally {
       setIsLoading(false);
     }
@@ -66,7 +74,7 @@ export function Register() {
 
           <CardContent className="space-y-4">
             {error && (
-              <div className="tint-danger tint-danger-border rounded-xl border px-3.5 py-2.5 text-sm font-medium text-danger">
+              <div className="tint-danger tint-danger-border whitespace-pre-line rounded-xl border px-3.5 py-2.5 text-sm font-medium text-danger">
                 {error}
               </div>
             )}
@@ -106,10 +114,6 @@ export function Register() {
               </Button>
             </form>
           </CardContent>
-
-          <p className="mt-6 border-t border-border pt-5 text-center text-xs text-muted">
-            No subscription · No payments · No AI · Yours
-          </p>
         </Card>
       </div>
     </div>

@@ -7,6 +7,8 @@ import {
   applyThemeToRoot,
   PLThemeColors,
 } from "@/lib/theme";
+import { successToast } from "@/lib/toasts";
+import { haptic } from "@/lib/haptics";
 
 export { THEME_PRESETS, getPresetById, DEFAULT_THEME };
 export type { PLThemeColors };
@@ -52,7 +54,11 @@ export const useUIStore = create<UIState>()(
       setSidebarOpen: (open) => set({ sidebarOpen: open }),
       toggleFocusMode: () => set((state) => ({ focusMode: !state.focusMode })),
       setAmbientMotion: (on) => set({ ambientMotion: on }),
-      setThemeSound: (on) => set({ themeSound: on }),
+      setThemeSound: (on) => {
+        set({ themeSound: on });
+        if (on) successToast("Theme sounds on. Dune hums again.");
+        else successToast("Theme sounds off. Themes stay silent.");
+      },
 
       setTheme: (themeId) => {
         const preset = getPresetById(themeId);
@@ -60,6 +66,8 @@ export const useUIStore = create<UIState>()(
         if (preset) {
           applyThemeToRoot(preset.colors);
           set({ accentColor: preset.colors.accent });
+          successToast(`Theme changed to ${preset.name}.`);
+          haptic("tap");
         }
       },
 
@@ -84,6 +92,8 @@ export const useUIStore = create<UIState>()(
         if (preset) {
           applyThemeToRoot(preset.colors);
           set({ accentColor: preset.colors.accent });
+          successToast("Colors reset to the preset.");
+          haptic("light");
         }
       },
 

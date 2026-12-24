@@ -1,4 +1,4 @@
-import { PageTopBar, AppFooter, QuickThemeButton } from "@/components/layout/PageTopBar";
+import { PageTopBar, QuickThemeButton } from "@/components/layout/PageTopBar";
 import { GoalsGrid } from "@/components/widgets/GoalsGrid";
 
 export function GoalsPage() {
@@ -12,7 +12,6 @@ export function GoalsPage() {
           <GoalsGrid showLink={false} />
         </div>
       </main>
-      <AppFooter />
     </div>
   );
 }

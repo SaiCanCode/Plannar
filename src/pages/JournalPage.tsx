@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { BookHeart, CheckCircle2, Loader2, Trash2 } from "lucide-react";
-import { PageTopBar, AppFooter, QuickThemeButton } from "@/components/layout/PageTopBar";
+import { PageTopBar, QuickThemeButton } from "@/components/layout/PageTopBar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { SetupNotice } from "@/components/ui/SetupNotice";
@@ -305,8 +305,6 @@ export function JournalPage() {
           </Card>
         </div>
       </main>
-
-      <AppFooter />
     </div>
   );
 }

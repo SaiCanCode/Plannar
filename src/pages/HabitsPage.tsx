@@ -1,4 +1,4 @@
-import { PageTopBar, AppFooter, QuickThemeButton } from "@/components/layout/PageTopBar";
+import { PageTopBar, QuickThemeButton } from "@/components/layout/PageTopBar";
 import { HabitStreaks } from "@/components/widgets/HabitStreaks";
 
 export function HabitsPage() {
@@ -12,7 +12,6 @@ export function HabitsPage() {
           <HabitStreaks showLink={false} />
         </div>
       </main>
-      <AppFooter />
     </div>
   );
 }

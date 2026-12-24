@@ -282,4 +282,8 @@ create table tasks (
 -- repeat for goals, schedule_blocks, books, habits, journal_entries
 alter table tasks enable row level security;
 create policy "user owns tasks" on tasks for all using (auth.uid() = user_id);
+<<<<<<< HEAD
 ``
+=======
+```
+>>>>>>> 1785403 (fix: Haptic feedback on Android, Google Calendar, Toasts and APK messages.)

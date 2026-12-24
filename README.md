@@ -101,6 +101,12 @@ Opt-in pop-up reminders (Settings → Reminders & notifications) fire 10 minutes
 ### Forgot password
 If you lose access to your account, go to the sign-in page and click **Forgot password?** to receive a reset link by email. The link takes you to a page where you can choose a new password. Reset emails are sent through Supabase Auth; PLANNAR never stores or sees your password.
 
+<<<<<<< HEAD
+=======
+Already signed in and want to change it? Go to **Settings → Account → Reset password**, confirm your current password, then choose a new one. Both screens work on phone, desktop and the installed Android app; password fields have a show/hide eye toggle.
+
+
+>>>>>>> 1785403 (fix: Haptic feedback on Android, Google Calendar, Toasts and APK messages.)
 ### Install on your phone (PWA)
 PLANNAR is a full installable PWA: web manifest, generated app icons (192 / 512 / maskable), a service worker that caches the app shell for offline use, and long-press app shortcuts (Today, Habits, Calendar, Library).
 
@@ -116,13 +122,13 @@ The one-tap install prompt (and the service worker) need a **secure context**: `
 The same web build is wrapped with **Capacitor 9** as a native app, with Android and iOS projects checked in under `android/` and `ios/`. There is no second codebase: Vite builds `dist/`, and `cap sync` copies it into the native shells.
 
 ```bash
-npm run android:apk    # build + sync + debug APK -> ./PLANNAR-android-debug.apk
+npm run android:apk    # build + sync + debug APK -> ./PLANNAR-<version>-android-debug.apk (version from ./VERSION)
 npm run android:open   # build + sync + open Android Studio (press Run)
 npm run ios:open       # build + sync + open Xcode (macOS only)
 npm run cap:assets     # regenerate launcher icons + splash screens from assets/
 ```
 
-- **Send to an Android phone:** run `npm run android:apk`, transfer `PLANNAR-android-debug.apk` to the phone and open it (allow "Install unknown apps" once), or plug the phone in with USB debugging and run `adb install PLANNAR-android-debug.apk`.
+- **Send to an Android phone:** bump `VERSION` (e.g. `1.0.05`), run `npm run android:apk`, transfer `PLANNAR-<version>-android-debug.apk` to the phone and open it (allow "Install unknown apps" once), or plug the phone in with USB debugging and run `adb install PLANNAR-<version>-android-debug.apk`. The version is wired into Android's `versionName` and `versionCode` so a new APK upgrades in place.
 - **Requirements:** a JDK 21+ (Capacitor 9 compiles with Java 21 — `scripts/build-apk.cjs` looks for `JAVA_HOME`, else `~/.jdks/temurin-21`) and the Android SDK (`ANDROID_HOME` or `android/local.properties` pointing at your SDK). Android Studio bundles both.
 - **iPhone:** iOS builds need macOS + Xcode; run `npm run ios:open` on a Mac and press Run.
 - **Native polish:** adaptive launcher icon and light/dark splash screens generated from `assets/` (same brand tile as the PWA icons), the status bar switches its icon colour with the light/dark theme, and content is padded clear of the status bar, notch and gesture bar using `env(safe-area-inset-*)`. The service worker is skipped inside the native shell (assets are bundled), and Settings → Account automatically shows the installed state instead of the install instructions.

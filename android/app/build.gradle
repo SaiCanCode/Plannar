@@ -7,14 +7,22 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// Single source of truth for the app version: the VERSION file at the repo root
+// (e.g. 1.0.04). Android's integer versionCode is derived from it automatically:
+// major * 10000 + minor * 100 + patch -> 10004, so every version bump also
+// produces a strictly higher versionCode for in-place APK upgrades.
+def plannarVersionName = rootProject.file("../VERSION").text.trim()
+def (plannarMajor, plannarMinor, plannarPatch) = plannarVersionName.tokenize(".").collect { it as int }
+def plannarVersionCode = plannarMajor * 10000 + plannarMinor * 100 + plannarPatch
+
 android {
     namespace = "com.plannar.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "com.plannar.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode plannarVersionCode
+        versionName plannarVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

@@ -4,6 +4,8 @@ import { type Book } from "@/types";
 import { fromRow, toRow } from "@/lib/mappers";
 import { onDataChanged } from "@/lib/events";
 import { deleteBookData, notifyReaderChanged } from "@/lib/readerDb";
+import { successToast } from "@/lib/toasts";
+import { haptic } from "@/lib/haptics";
 
 type BookPatch = Partial<Pick<Book, "title" | "author" | "coverUrl" | "totalPages" | "pagesRead" | "status">>;
 
@@ -66,6 +68,8 @@ export function useBooks() {
       if (data) {
         const created = fromRow<Book>(data);
         setBooks((prev) => [created, ...prev]);
+        successToast("Book added.");
+        haptic("light");
         return created;
       }
       return null;
@@ -86,6 +90,7 @@ export function useBooks() {
     setBooks((prev) =>
       prev.map((b) => (b.id === id ? { ...b, ...patch } : b))
     );
+    successToast("Book updated.");
     return true;
   }, []);
 
@@ -96,6 +101,8 @@ export function useBooks() {
       return false;
     }
     setBooks((prev) => prev.filter((b) => b.id !== id));
+    successToast("Book deleted.");
+    haptic("light");
     // Remove any eBook file, reading position and session log kept on this device.
     try {
       await deleteBookData(id);

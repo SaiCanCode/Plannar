@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Calendar, CloudOff, Link, RefreshCw, Trash2 } from "lucide-react";
 import {
   Card,
@@ -15,13 +15,16 @@ import {
   googleCalendarConfigured,
   authUrl,
   clearToken,
-  isConnected,
+  checkConnection,
+  disconnectGoogle,
   importEvents,
   unpullBlock,
   googleEventForPlannarId,
 } from "@/lib/googleCalendar";
 import { cn } from "@/lib/utils";
 import { useSchedule } from "@/hooks/useSchedule";
+import { successToast } from "@/lib/toasts";
+import { haptic } from "@/lib/haptics";
 
 const AUTOPUSH_KEY = "plannar-gcal-autopush";
 
@@ -30,8 +33,20 @@ export function GoogleCalendarConnect() {
   const [status, setStatus] = useState<"idle" | "importing" | "done" | "error">("idle");
   const [detail, setDetail] = useState<string | null>(null);
   const [autoPush, setAutoPush] = useState(false);
+  const [connected, setConnected] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
 
-  const connected = isConnected();
+  // Connection state lives server-side; ask the Edge Function once on mount
+  // (and again whenever the user returns here from the OAuth callback).
+  useEffect(() => {
+    let active = true;
+    checkConnection().then((ok) => {
+      if (active) setConnected(ok);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleConnect = () => {
     if (!googleCalendarConfigured()) {
@@ -44,9 +59,24 @@ export function GoogleCalendarConnect() {
     window.location.href = authUrl();
   };
 
-  const handleDisconnect = () => {
-    clearToken();
+  const handleDisconnect = async () => {
+    setDisconnecting(true);
     setDetail(null);
+    // Revokes at Google and deletes the stored tokens server-side.
+    const result = await disconnectGoogle();
+    // Also scrub legacy localStorage keys from the old implicit-flow build.
+    clearToken();
+    setDisconnecting(false);
+    setConnected(false);
+    if (!result.ok) {
+      setStatus("error");
+      setDetail(result.error ?? "Couldn't disconnect. Try again.");
+      return;
+    }
+    setStatus("done");
+    setDetail("Disconnected. Google Calendar access was revoked.");
+    successToast("Google Calendar disconnected.");
+    haptic("light");
   };
 
   const handleImport = useCallback(async () => {
@@ -64,6 +94,10 @@ export function GoogleCalendarConnect() {
           result.skipped
         } already in Plannar or all-day).`
       );
+      successToast(
+        `Imported ${result.imported} event${result.imported === 1 ? "" : "s"}.`
+      );
+      haptic(result.imported > 0 ? "success" : "light");
     } catch (error) {
       setStatus("error");
       setDetail(error instanceof Error ? error.message : "Import failed.");
@@ -78,6 +112,12 @@ export function GoogleCalendarConnect() {
     } catch {
       // ignore
     }
+    successToast(
+      next
+        ? "Auto-send to Google Calendar turned on."
+        : "Auto-send to Google Calendar turned off."
+    );
+    haptic("tap");
   };
 
   const handleDeleteBlock = (id: string, title: string) => {
@@ -128,7 +168,7 @@ export function GoogleCalendarConnect() {
           </div>
           <div className="flex items-center gap-2">
             {connected ? (
-              <Button variant="danger" size="sm" onClick={handleDisconnect}>
+              <Button variant="danger" size="sm" onClick={handleDisconnect} disabled={disconnecting}>
                 <Trash2 className="h-4 w-4" /> Disconnect
               </Button>
             ) : (
@@ -237,8 +277,9 @@ export function GoogleCalendarConnect() {
       </CardContent>
       <CardFooter className="pt-3">
         <p className="text-[10px] text-muted">
-          The access token stays in this browser; PLANNAR only calls
-          www.googleapis.com/calendar on your behalf. Disconnecting removes it.
+          Google tokens live server-side in your Supabase project; PLANNAR talks to
+          Google only through its Edge Function. Disconnecting revokes access and
+          deletes them.
         </p>
       </CardFooter>
     </Card>

@@ -4,6 +4,8 @@ import { type Expense } from "@/types";
 import { fromRow, toRow } from "@/lib/mappers";
 import { isMissingTable, friendlyTableError } from "@/lib/errors";
 import { onDataChanged } from "@/lib/events";
+import { successToast } from "@/lib/toasts";
+import { haptic } from "@/lib/haptics";
 
 export function useExpenses() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -75,6 +77,8 @@ export function useExpenses() {
         setExpenses((prev) => [fromRow<Expense>(data), ...prev]);
         setError(null);
         setMissing(false);
+        successToast("Expense saved.");
+        haptic("light");
       }
       return { ok: true };
     },
@@ -88,6 +92,8 @@ export function useExpenses() {
       return false;
     }
     setExpenses((prev) => prev.filter((e) => e.id !== id));
+    successToast("Expense deleted.");
+    haptic("light");
     return true;
   }, []);
 

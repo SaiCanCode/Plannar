@@ -234,7 +234,10 @@ export function CalendarPage() {
         </div>
       </div>
 
-      <main className="flex-1 overflow-auto p-5 sm:px-7 lg:px-10">
+      <main className="flex-1 overflow-auto p-4 sm:p-5 lg:px-10 lg:py-5">
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
+        {/* Calendar grid column - compact so the day panel fits beside it */}
+        <div className="min-w-0">
         <div className="grid grid-cols-7 gap-1 text-[11px] font-semibold text-muted mb-2">
           {WEEK.map((day) => (
             <div key={day} className="text-center">
@@ -243,11 +246,11 @@ export function CalendarPage() {
           ))}
         </div>
 
-        <div className="grid grid-cols-7 gap-1 h-full">
+        <div className="grid grid-cols-7 gap-1">
           {Array.from({ length: startOffset }).map((_, i) => {
             const d = prevMonthDays - startOffset + i + 1;
             return (
-              <div key={`prev-${i}`} className="panel flex flex-col min-h-[80px] text-muted">
+              <div key={`prev-${i}`} className="panel flex flex-col min-h-[52px] sm:min-h-[60px] text-muted">
                 <div className="px-2 py-1 text-center text-xs opacity-50">
                   {d}
                 </div>
@@ -270,7 +273,7 @@ export function CalendarPage() {
                   if (e.key === "Enter") pickDay(day);
                 }}
                 className={cn(
-                  "panel panel-hover flex flex-col min-h-[96px] cursor-pointer rounded-xl border p-2 sm:p-2.5",
+                  "panel panel-hover flex flex-col min-h-[60px] sm:min-h-[72px] cursor-pointer rounded-xl border p-1.5 sm:p-2",
                   active &&
                     "ring-2 ring-accent bg-[color-mix(in_srgb,var(--pl-accent)_8%,transparent)]",
                   isToday && !active && "border-border bg-surface"
@@ -318,7 +321,7 @@ export function CalendarPage() {
           {Array.from({ length: totalCells - startOffset - daysInMonth }).map((_, i) => {
             const d = i + 1;
             return (
-              <div key={`next-${i}`} className="panel flex flex-col min-h-[96px] text-muted">
+              <div key={`next-${i}`} className="panel flex flex-col min-h-[52px] sm:min-h-[60px] text-muted">
                 <div className="px-2 py-1 text-center text-xs opacity-50">
                   {d}
                 </div>
@@ -326,9 +329,12 @@ export function CalendarPage() {
             );
           })}
         </div>
+        </div>
 
+        {/* Day panel column - sticky on wide screens so it stays in view */}
+        <aside className="min-w-0 space-y-3 lg:sticky lg:top-24">
         {selectedDay && (
-          <div className="mt-6 space-y-3">
+          <div className="space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h3 className="font-semibold text-ink">
@@ -352,8 +358,8 @@ export function CalendarPage() {
             </div>
 
             <form onSubmit={handleSave} className="space-y-3">
-              <div className="grid gap-3 sm:grid-cols-4">
-                <div className="min-w-0 flex-1">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="min-w-0 sm:col-span-2">
                   <Input
                     aria-label="Block title"
                     placeholder="e.g. Deep work"
@@ -401,7 +407,7 @@ export function CalendarPage() {
                   </button>
                   <span className="text-[11px] text-muted shrink-0">All day</span>
                 </div>
-                <div className="flex items-end gap-2">
+                <div className="flex items-end gap-2 sm:col-span-2">
                   <span className="text-[11px] font-semibold text-muted">Color</span>
                   {["accent", "success", "danger", "muted"].map((c) => (
                     <button
@@ -512,6 +518,8 @@ export function CalendarPage() {
             )}
           </div>
         )}
+        </aside>
+        </div>
       </main>
     </div>
   );

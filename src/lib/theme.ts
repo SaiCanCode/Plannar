@@ -182,16 +182,21 @@ export function getPresetById(id: string): PLThemePreset | undefined {
   return THEME_PRESETS.find((p) => p.id === id);
 }
 
+/** True when a #RRGGBB background is dark (luminance under 50%). */
+export function isDarkBackground(hex: string): boolean {
+  const raw = hex.replace("#", "");
+  if (raw.length < 6) return false;
+  const r = parseInt(raw.slice(0, 2), 16);
+  const g = parseInt(raw.slice(2, 4), 16);
+  const b = parseInt(raw.slice(4, 6), 16);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 128;
+}
+
 /** True when a preset's background is dark (used by the quick theme toggle). */
 export function isDarkTheme(themeId: string): boolean {
   const preset = getPresetById(themeId);
   if (!preset) return false;
-  const hex = preset.colors.background.replace("#", "");
-  if (hex.length < 6) return false;
-  const r = parseInt(hex.slice(0, 2), 16);
-  const g = parseInt(hex.slice(2, 4), 16);
-  const b = parseInt(hex.slice(4, 6), 16);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 128;
+  return isDarkBackground(preset.colors.background);
 }
 
 export function applyThemeToRoot(colors: PLThemeColors) {
@@ -206,4 +211,11 @@ export function applyThemeToRoot(colors: PLThemeColors) {
   root.style.setProperty("--pl-border", colors.border);
   root.style.setProperty("--pl-success", colors.success);
   root.style.setProperty("--pl-danger", colors.danger);
+  /* Keep the OS title bar / status bar in step with the active theme (browser,
+     installed PWA and — via the meta fallback set here — every re-render). */
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", colors.background);
+  /* Native form controls, scrollbars and Android keyboard follow color-scheme,
+     so a Night/Neon theme doesn't leave white inputs behind. */
+  root.style.colorScheme = isDarkBackground(colors.background) ? "dark" : "light";
 }

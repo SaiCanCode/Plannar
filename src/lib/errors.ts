@@ -31,3 +31,39 @@ export function friendlyTableError(
   const err = error as { message?: string } | null | undefined;
   return err?.message || fallback;
 }
+
+/**
+ * The Supabase password-strength error lists entire character sets
+ * ("...at least one character of each: abcdefg..., ABCDEFG..., 0123456789, ...").
+ * Swap it for a short bulleted checklist people can actually read.
+ */
+export function passwordRequirementMessage(): string {
+  return (
+    "Password must include:\n" +
+    "• a lowercase letter\n" +
+    "• an uppercase letter\n" +
+    "• a number\n" +
+    "• a special character"
+  );
+}
+
+/** Turn common Supabase auth errors into plain, specific messages. */
+export function friendlyPasswordError(
+  err: unknown,
+  fallback = "Couldn't update your password. Try again."
+): string {
+  const msg = err instanceof Error ? err.message : String(err ?? "");
+  if (/Password should contain at least one character of each/i.test(msg)) {
+    return passwordRequirementMessage();
+  }
+  if (/Password should be at least \d+ characters/i.test(msg)) {
+    const min = msg.match(/at least (\d+)/)?.[1] ?? "6";
+    return `Password must be at least ${min} characters.`;
+  }
+  if (/invalid login credentials/i.test(msg)) return "Current password is incorrect.";
+  if (/should be different|different from the old/i.test(msg)) {
+    return "Choose a new password that's different from your old one.";
+  }
+  if (/rate limit|too many/i.test(msg)) return "Too many attempts. Wait a moment and try again.";
+  return msg || fallback;
+}

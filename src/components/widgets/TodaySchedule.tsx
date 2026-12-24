@@ -163,7 +163,7 @@ export function TodaySchedule() {
           <form onSubmit={handleAddBlock} className="mt-4 space-y-2 border-t border-border pt-4">
             <Input
               aria-label="Time block title"
-              placeholder="New time block — e.g. Deep work"
+              placeholder="Add to schedule"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
