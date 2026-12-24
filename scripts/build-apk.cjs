@@ -1,10 +1,15 @@
-/* Builds the installable Android debug APK for PLANNAR.
+/* Builds the installable Android APK for PLANNAR.
  *
- *   1. vite build            -> dist/ (the PWA assets)
- *   2. cap sync android      -> copies dist/ + plugins into android/
- *   3. gradlew assembleDebug -> android/app/build/outputs/apk/debug/app-debug.apk
- *   4. copies the APK to ./PLANNAR-<version>-android-debug.apk (e.g.
- *      PLANNAR-1.0.04-android-debug.apk) for easy sharing to a phone
+ *   1. vite build              -> dist/ (the PWA assets)
+ *   2. cap sync android        -> copies dist/ + plugins into android/
+ *   3. gradlew assembleDebug   -> android/app/build/outputs/apk/debug/app-debug.apk
+ *      (or `--release` -> assembleRelease, signed with the release keystore in
+ *      android/keystore.properties + android/keystore/plannar-release.keystore)
+ *   4. copies the APK to ./PLANNAR-<version>-android-<variant>.apk and prints
+ *      its SHA-256 so the file can be checked after transfer.
+ *
+ *   node scripts/build-apk.cjs            # debug APK (same key as old builds)
+ *   node scripts/build-apk.cjs --release  # signed release APK for sharing
  *
  * The app version is read from ./VERSION at the repo root so the Android
  * versionName, integer versionCode and APK filename always match. Bump that
@@ -15,6 +20,7 @@
  * JDK, common JDK 21 install locations such as ~/.jdks/temurin-21 are probed.
  */
 const { execSync } = require("child_process");
+const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -22,6 +28,15 @@ const path = require("path");
 const ROOT = path.resolve(__dirname, "..");
 const ANDROID = path.join(ROOT, "android");
 const isWin = process.platform === "win32";
+const isRelease = process.argv.includes("--release");
+
+if (isRelease && !fs.existsSync(path.join(ANDROID, "keystore.properties"))) {
+  console.error(
+    "Release signing is not configured. Expected android/keystore.properties and\n" +
+      "android/keystore/plannar-release.keystore (both gitignored)."
+  );
+  process.exit(1);
+}
 
 const appVersion = fs.readFileSync(path.join(ROOT, "VERSION"), "utf8").trim();
 if (!/^\d+\.\d+\.\d+$/.test(appVersion)) {
@@ -30,7 +45,8 @@ if (!/^\d+\.\d+\.\d+$/.test(appVersion)) {
 }
 const [major, minor, patch] = appVersion.split(".").map(Number);
 const versionCode = major * 10000 + minor * 100 + patch;
-const apkName = `PLANNAR-${appVersion}-android-debug.apk`;
+const variant = isRelease ? "release" : "debug";
+const apkName = `PLANNAR-${appVersion}-android-${variant}.apk`;
 
 function run(cmd, cwd, env) {
   console.log(`\n> ${cmd}`);
@@ -84,7 +100,7 @@ if (!javaHome) {
 }
 const env = { ...process.env, JAVA_HOME: javaHome, PATH: `${path.join(javaHome, "bin")}${path.delimiter}${process.env.PATH ?? ""}` };
 console.log(`Using JAVA_HOME=${javaHome}`);
-console.log(`Building PLANNAR ${appVersion} (Android versionCode ${versionCode})`);
+console.log(`Building PLANNAR ${appVersion} ${variant} (Android versionCode ${versionCode})`);
 
 // 1. Web build
 run("npm run build", ROOT, env);
@@ -92,11 +108,18 @@ run("npm run build", ROOT, env);
 // 2. Copy the fresh dist/ into the Android project (+ plugins/config)
 run("npx cap sync android", ROOT, env);
 
-// 3. Gradle debug APK
-run(isWin ? "gradlew.bat assembleDebug --console=plain" : "./gradlew assembleDebug --console=plain", ANDROID, env);
+// 3. Gradle APK
+const gradleTask = isRelease ? "assembleRelease" : "assembleDebug";
+run(
+  isWin
+    ? `gradlew.bat ${gradleTask} --console=plain`
+    : `./gradlew ${gradleTask} --console=plain`,
+  ANDROID,
+  env
+);
 
 // 4. Copy out for easy sharing
-const apk = path.join(ANDROID, "app", "build", "outputs", "apk", "debug", "app-debug.apk");
+const apk = path.join(ANDROID, "app", "build", "outputs", "apk", variant, `app-${variant}.apk`);
 if (!fs.existsSync(apk)) {
   console.error(`APK not found at ${apk}`);
   process.exit(1);
@@ -104,6 +127,8 @@ if (!fs.existsSync(apk)) {
 const out = path.join(ROOT, apkName);
 fs.copyFileSync(apk, out);
 const mb = (fs.statSync(out).size / (1024 * 1024)).toFixed(1);
+const sha256 = crypto.createHash("sha256").update(fs.readFileSync(out)).digest("hex").toUpperCase();
 console.log(`\nAPK ready: ${out} (${mb} MB)`);
 console.log(`Version: ${appVersion} (versionCode ${versionCode})`);
+console.log(`SHA-256: ${sha256}`);
 console.log(`Install: transfer ${apkName} to your Android phone and open it, or run \`adb install ${apkName}\`.`);

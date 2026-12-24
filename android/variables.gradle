@@ -1,4 +1,8 @@
 ext {
+    // Android 8.0+. Capacitor 9's core calls WebView.getCurrentWebViewPackage()
+    // (API 26) during Bridge startup, so an APK with a lower minSdk installs on
+    // Android 7 but crashes immediately. Keep 26; parsing errors on older phones
+    // mean the device itself is below Android 8, not a bad APK.
     minSdkVersion = 26
     compileSdkVersion = 37
     targetSdkVersion = 37

@@ -15,6 +15,16 @@ def plannarVersionName = rootProject.file("../VERSION").text.trim()
 def (plannarMajor, plannarMinor, plannarPatch) = plannarVersionName.tokenize(".").collect { it as int }
 def plannarVersionCode = plannarMajor * 10000 + plannarMinor * 100 + plannarPatch
 
+// Release signing key lives outside git (android/keystore.properties and
+// android/keystore/plannar-release.keystore are gitignored). Without it,
+// assembleDebug still works; assembleRelease produces an unsigned APK.
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+def hasReleaseKeystore = keystorePropertiesFile.exists()
+if (hasReleaseKeystore) {
+    keystorePropertiesFile.withInputStream { stream -> keystoreProperties.load(stream) }
+}
+
 android {
     namespace = "com.plannar.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -30,8 +40,30 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        // Request v1 JAR signing alongside v2 + v3 for the widest installer
+        // compatibility (Android 7.0+ accepts v2; newer versions use v3).
+        debug {
+            enableV1Signing true
+            enableV2Signing true
+        }
+        release {
+            if (hasReleaseKeystore) {
+                storeFile rootProject.file(keystoreProperties["storeFile"])
+                storePassword keystoreProperties["storePassword"]
+                keyAlias keystoreProperties["keyAlias"]
+                keyPassword keystoreProperties["keyPassword"]
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
+            }
+        }
+    }
     buildTypes {
         release {
+            if (hasReleaseKeystore) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
