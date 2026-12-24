@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Input, type InputProps } from "@/components/ui/Input";
+import { haptic } from "@/lib/haptics";
 
 export type PasswordInputProps = Omit<InputProps, "type" | "rightElement">;
 
@@ -20,9 +21,13 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
           <button
             type="button"
             aria-label={visible ? "Hide password" : "Show password"}
+            aria-pressed={visible}
             title={visible ? "Hide password" : "Show password"}
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => setVisible((v) => !v)}
+            onClick={() => {
+              haptic("tap");
+              setVisible((v) => !v);
+            }}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-[color-mix(in_srgb,var(--pl-text-muted)_10%,transparent)] hover:text-ink"
           >
             {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
